@@ -1,6 +1,6 @@
 """The multi_galaxy_hard (N = 40) sampler setup (autolens_profiling#540, phase 3).
 
-Pins what the setup promises without running a fit: the four legs carry the N = 15
+Pins what the setup promises without running a fit: the four base legs carry the N = 15
 comparison's sampler settings, the dataset spec and truth are the profiling cell's, rows land
 in the mirrored search layout without colliding, and the exporter binds them to the catalogue
 setup ``multi_galaxy_hard/mge/hst`` (PyAutoInsight's dataset-family rule included).
@@ -8,6 +8,7 @@ setup ``multi_galaxy_hard/mge/hst`` (PyAutoInsight's dataset-family rule include
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import sys
 
@@ -32,13 +33,23 @@ SETUP = "multi_galaxy_hard/mge/hst"
 # ---------------------------------------------------------------------------
 
 
+BASE_LEGS = (
+    "a100_nautilus_live150",
+    "a100_nautilus_live500",
+    "a100_nss_live500",
+    "ral_cpu_nautilus_live500",
+)
+
+
 def test_the_four_legs():
-    assert {(leg.sampler, leg.n_live, leg.config_name) for leg in mgh.LEGS.values()} == {
+    base = [mgh.LEGS[name] for name in BASE_LEGS]
+    assert {(leg.sampler, leg.n_live, leg.config_name) for leg in base} == {
         ("nautilus", 150, "hpc_a100_jax_gpu_dense_fp64"),
         ("nautilus", 500, "hpc_a100_jax_gpu_dense_fp64"),
         ("nss", 500, "hpc_a100_jax_gpu_dense_fp64"),
         ("nautilus", 500, "hpc_ral_numba_cpu_dense_fp64"),
     }
+    assert set(mgh.LEGS) == set(BASE_LEGS) | {leg.name for leg in mgh.NSS_SCAN_LEGS}
 
 
 def test_sampler_settings_are_the_n15_runs():
@@ -76,6 +87,152 @@ def test_every_leg_has_its_own_row(name):
     assert rel.endswith("/seed_1/search.json")
     others = {mgh.results_path(ROOT, o, o.config_name, 1) for n, o in mgh.LEGS.items() if n != name}
     assert path not in others
+
+
+# ---------------------------------------------------------------------------
+# The af.NSS settings scan (autolens_profiling#540): legs A-E, H, I; G = baseline --seed 2
+# ---------------------------------------------------------------------------
+
+#: The approved grid: leg -> (n_live, num_delete, num_mcmc_steps, folder).
+SCAN = {
+    "a100_nss_live500_del100_mcmc5": (500, 100, 5, "nss_live500_del100_mcmc5"),
+    "a100_nss_live500_del250_mcmc5": (500, 250, 5, "nss_live500_del250_mcmc5"),
+    "a100_nss_live250": (250, 50, 5, "nss_live250"),
+    "a100_nss_live250_del125_mcmc5": (250, 125, 5, "nss_live250_del125_mcmc5"),
+    "a100_nss_live150_del75_mcmc5": (150, 75, 5, "nss_live150_del75_mcmc5"),
+    "a100_nss_live250_del125_mcmc40": (250, 125, 40, "nss_live250_del125_mcmc40"),
+    "a100_nss_live500_del100_mcmc20": (500, 100, 20, "nss_live500_del100_mcmc20"),
+}
+
+
+class _RecordingAF:
+    """Stands in for ``autofit``: each search class returns the kwargs it was given."""
+
+    def __getattr__(self, name):
+        return lambda **kwargs: (name, kwargs)
+
+
+def _search_kwargs(leg, seed=1, pilot_max_calls=None):
+    name, kwargs = mgh.make_search(
+        _RecordingAF(), leg, path_prefix="p", seed=seed, pilot_max_calls=pilot_max_calls
+    )
+    return name, kwargs
+
+
+def test_the_scan_legs_are_the_approved_grid():
+    assert {leg.name for leg in mgh.NSS_SCAN_LEGS} == set(SCAN)
+    for name, (n_live, num_delete, num_mcmc_steps, folder) in SCAN.items():
+        leg = mgh.LEGS[name]
+        assert (leg.sampler, leg.n_live, leg.num_delete, leg.num_mcmc_steps) == (
+            "nss",
+            n_live,
+            num_delete,
+            num_mcmc_steps,
+        )
+        assert leg.directory == folder
+        base = mgh.LEGS["a100_nss_live500"]
+        assert (leg.config_name, leg.number_of_cores, leg.hardware_id) == (
+            base.config_name,
+            base.number_of_cores,
+            base.hardware_id,
+        )
+
+
+@pytest.mark.parametrize("name", sorted(SCAN))
+def test_a_scan_legs_settings_reach_af_nss(name):
+    n_live, num_delete, num_mcmc_steps, _ = SCAN[name]
+    sampler, kwargs = _search_kwargs(mgh.LEGS[name])
+    assert sampler == "NSS"
+    assert kwargs == {
+        "name": "nss",
+        "path_prefix": "p",
+        "number_of_cores": 1,
+        "seed": 1,
+        "n_live": n_live,
+        "num_delete": num_delete,
+        "num_mcmc_steps": num_mcmc_steps,
+        "checkpoint_interval": 20,
+    }
+    # A pilot only adds the one-iteration termination.
+    _, pilot = _search_kwargs(mgh.LEGS[name], pilot_max_calls=10)
+    assert pilot == {**kwargs, "termination": mgh.PILOT_NSS_TERMINATION}
+
+
+def test_the_baseline_nss_leg_is_unchanged():
+    """Folder, row path and af.NSS kwargs of a100_nss_live500 as committed at 1108b6b."""
+    leg = mgh.LEGS["a100_nss_live500"]
+    assert (leg.num_delete, leg.num_mcmc_steps) == (50, 5)
+    assert leg.directory == "nss_live500"
+    assert leg.nss_settings == mgh.NSS_SETTINGS
+    rel = mgh.results_path(ROOT, leg, leg.config_name, 1).relative_to(ROOT).as_posix()
+    assert rel == (
+        "results/multi_galaxy_hard/mge/hst/samplers/default/nss_live500/explicit/"
+        "jax_gpu_dense_fp64/seed_1/search.json"
+    )
+    _, kwargs = _search_kwargs(leg)
+    assert kwargs == {
+        "name": "nss",
+        "path_prefix": "p",
+        "number_of_cores": 1,
+        "seed": 1,
+        "n_live": 500,
+        **mgh.NSS_SETTINGS,
+    }
+
+
+def test_the_per_leg_settings_test_fails_if_the_leg_were_ignored(monkeypatch):
+    """Control: a make_search that read only the global NSS_SETTINGS (the 1108b6b code) would
+    hand every scan leg num_delete 50 / 5 steps, and the per-leg test would catch it."""
+    real = mgh.make_search
+
+    def global_only(af, leg, **kwargs):
+        return real(af, dataclasses.replace(leg, num_delete=50, num_mcmc_steps=5), **kwargs)
+
+    monkeypatch.setattr(mgh, "make_search", global_only)
+    with pytest.raises(AssertionError):
+        test_a_scan_legs_settings_reach_af_nss("a100_nss_live500_del250_mcmc5")
+    with pytest.raises(AssertionError):
+        test_a_scan_legs_settings_reach_af_nss("a100_nss_live250_del125_mcmc40")
+
+
+def test_scan_folders_are_unique_and_never_collide_with_a_base_leg():
+    folders = [leg.directory for leg in mgh.LEGS.values() if leg.sampler == "nss"]
+    assert len(folders) == len(set(folders)) == 8
+
+
+def test_the_seed_repeat_is_the_baseline_leg_with_seed_2():
+    args = mgh.parse_args(["--leg", "a100_nss_live500", "--seed", "2"], "nss")
+    leg, config_name = mgh.resolve_leg(args)
+    assert leg == mgh.LEGS["a100_nss_live500"]
+    path = mgh.results_path(ROOT, leg, config_name, args.seed)
+    assert path.parent.name == "seed_2" and path.parent.parent.parent.parent.name == "nss_live500"
+    assert mgh.target_id(args.seed) == "hst/multi_galaxy_hard_mge/seed2"
+    assert _search_kwargs(leg, seed=args.seed)[1]["seed"] == 2
+
+
+def test_resolving_a_scan_leg_keeps_its_settings():
+    args = mgh.parse_args(
+        ["--leg", "a100_nss_live250_del125_mcmc5", "--local", "--pilot-max-calls", "10"], "nss"
+    )
+    leg, config_name = mgh.resolve_leg(args)
+    assert (leg.n_live, leg.num_delete, leg.num_mcmc_steps) == (250, 125, 5)
+    assert leg.directory == "nss_live250_del125_mcmc5"
+    assert (config_name, leg.hardware_id) == ("local_jax_cpu_dense_fp64", "laptop")
+
+
+def test_the_scan_submit_maps_tasks_to_the_grid():
+    """hpc/batch_gpu/submit_multi_galaxy_hard_mge_nss_scan_jax_gpu_dense: task i -> (leg, seed)."""
+    import re
+
+    text = (ROOT / "hpc/batch_gpu/submit_multi_galaxy_hard_mge_nss_scan_jax_gpu_dense").read_text()
+    legs = re.search(r"^LEGS=\((.*?)\)", text, re.M | re.S).group(1).split()
+    seeds = re.search(r"^SEEDS=\((.*?)\)", text, re.M).group(1).split()
+    scan = [(name, 1) for name in SCAN]
+    # Tasks A-E, then G (the baseline with seed 2), then H and I.
+    assert list(zip(legs, map(int, seeds))) == [*scan[:5], ("a100_nss_live500", 2), *scan[5:]]
+    assert "#SBATCH --array=0-7%3" in text
+    assert "#SBATCH --time=12:00:00" in text
+    assert "--leg $LEG --seed $SEED" in text
 
 
 def test_a_local_pilot_is_never_a_result():
@@ -196,7 +353,9 @@ def test_a_row_binds_to_the_setup_and_its_dataset_family(tmp_path):
     setups = {s["id"]: s for s in doc["setups"]}
     assert setups[SETUP]["dataset_family"] == "multi_galaxy_hard"
     assert setups[SETUP]["instrument"] == "hst"
-    assert len(doc["records"]) == 4
+    assert len(doc["records"]) == len(mgh.LEGS) == 11
+    folders = {record["id"].split("/")[6] for record in doc["records"]}
+    assert folders >= {leg.directory for leg in mgh.NSS_SCAN_LEGS}
     for record in doc["records"]:
         assert record["setup_id"] == SETUP
         assert record["dataset"]["class"] == setups[SETUP]["dataset_family"]

@@ -32,6 +32,29 @@ The legs
 ``seed=1``; the A100 legs pass ``number_of_cores=1`` (JAX vmaps each batch on the GPU), as
 ``galilean_ns_mge.py`` did. af.NSS runs with ``n_live=500``, ``num_delete=50``,
 ``num_mcmc_steps=5``, ``checkpoint_interval=20``, ``seed=1`` and the default ``termination``.
+
+The af.NSS settings scan (autolens_profiling#540, after the baseline leg's 3.6 h sampling),
+every other setting the baseline's (human-approved grid, 2026-12-03)::
+
+    leg  name                              n_live  num_delete  num_mcmc_steps  seed
+    A    a100_nss_live500_del100_mcmc5        500         100               5     1
+    B    a100_nss_live500_del250_mcmc5        500         250               5     1
+    C    a100_nss_live250                     250          50               5     1
+    D    a100_nss_live250_del125_mcmc5        250         125               5     1
+    E    a100_nss_live150_del75_mcmc5         150          75               5     1
+    G    a100_nss_live500 (baseline repeat)   500          50               5     2
+    H    a100_nss_live250_del125_mcmc40       250         125              40     1
+    I    a100_nss_live500_del100_mcmc20       500         100              20     1
+
+Why H and I: five slice steps per new point (~15.5 likelihood evaluations) is far from
+decorrelated at d = 40, where fully decorrelating a new point is expected to take ~800
+evaluations, so a short-chain log Z can be biased. H runs ``num_mcmc_steps = d = 40``: it is the
+well-decorrelated reference log Z the other legs are judged against; I is a midway point at 20.
+
+:data:`NSS_SCAN_LEGS` holds A-E, H and I. A leg holds its own ``num_delete`` and
+``num_mcmc_steps`` (default: :data:`NSS_SETTINGS`), so the baseline leg ``a100_nss_live500`` is
+unchanged; G, its seed repeat, is that leg with ``--seed 2``, not a new leg.
+
 The RAL CPU leg is Nautilus n_live 500 under numba (``use_jax=False``), eight forked workers on one
 ``ral`` node, each single-threaded (``NUMBA_NUM_THREADS`` and the BLAS / OpenMP pools pinned to 1):
 it is compared with the A100 legs as node throughput, never as per-call latency.
@@ -43,6 +66,9 @@ One ``search.json`` per leg and seed, in the mirrored search layout::
 
     results/multi_galaxy_hard/mge/hst/samplers/default/<sampler>_live<n_live>/explicit/
         <setup_id>/seed_<n>/search.json
+
+where an af.NSS leg off the baseline's ``num_delete`` / ``num_mcmc_steps`` adds both to its
+folder, ``nss_live<n_live>_del<num_delete>_mcmc<num_mcmc_steps>`` (:attr:`Leg.directory`).
 
 It declares its likelihood (``{"dataset_type": "multi_galaxy_hard", "variant": "mge"}``) and
 model variant, so the exporter binds it to the catalogue setup ``multi_galaxy_hard/mge/hst``
@@ -61,7 +87,7 @@ import os
 import socket
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -110,16 +136,64 @@ class Leg:
     #: Nautilus worker count on the RAL CPU node.
     number_of_cores: int
     hardware_id: str
+    #: af.NSS points replaced per outer iteration and slice-sampling steps per replacement
+    #: (the settings scan's knobs; the baseline's by default, unused by Nautilus).
+    num_delete: int = NSS_SETTINGS["num_delete"]
+    num_mcmc_steps: int = NSS_SETTINGS["num_mcmc_steps"]
 
     @property
     def backend(self) -> str:
         return parse_config_name(self.config_name).backend
 
     @property
+    def nss_settings(self) -> dict:
+        """:data:`NSS_SETTINGS` with this leg's ``num_delete`` and ``num_mcmc_steps``."""
+        return {
+            **NSS_SETTINGS,
+            "num_delete": self.num_delete,
+            "num_mcmc_steps": self.num_mcmc_steps,
+        }
+
+    @property
     def directory(self) -> str:
         """The leg's results folder, ``<sampler>_live<n_live>`` (the sampler-variant layout of
-        ``multi_start_adam_n3000``): two Nautilus live-point counts never share a row."""
-        return f"{self.sampler}_live{self.n_live}"
+        ``multi_start_adam_n3000``): two Nautilus live-point counts never share a row. An
+        af.NSS leg off the baseline's ``num_delete`` / ``num_mcmc_steps`` appends both,
+        ``nss_live250_del125_mcmc5``, so no two scan legs share a row either."""
+        name = f"{self.sampler}_live{self.n_live}"
+        if self.nss_settings != NSS_SETTINGS:
+            name += f"_del{self.num_delete}_mcmc{self.num_mcmc_steps}"
+        return name
+
+
+def _nss_scan_leg(n_live: int, num_delete: int, num_mcmc_steps: int) -> Leg:
+    """One A100 af.NSS leg of the settings scan, named for its results folder."""
+    leg = Leg(
+        "",
+        "nss",
+        n_live,
+        "hpc_a100_jax_gpu_dense_fp64",
+        1,
+        "ral-a100-1gpu-4cpu",
+        num_delete=num_delete,
+        num_mcmc_steps=num_mcmc_steps,
+    )
+    return replace(leg, name=f"a100_{leg.directory}")
+
+
+#: The af.NSS settings scan (autolens_profiling#540): ``(n_live, num_delete, num_mcmc_steps)``
+#: of the scan's new legs A-E, H, I (the module docstring's table, with why H and I); leg G is
+#: the baseline ``a100_nss_live500`` with ``--seed 2``.
+NSS_SCAN = (
+    (500, 100, 5),
+    (500, 250, 5),
+    (250, 50, 5),
+    (250, 125, 5),
+    (150, 75, 5),
+    (250, 125, 40),
+    (500, 100, 20),
+)
+NSS_SCAN_LEGS = tuple(_nss_scan_leg(*settings) for settings in NSS_SCAN)
 
 
 LEGS = {
@@ -150,6 +224,7 @@ LEGS = {
             8,
             "ral-cpu-8core-8workers",
         ),
+        *NSS_SCAN_LEGS,
     )
 }
 
@@ -349,7 +424,7 @@ def make_search(af, leg: Leg, *, path_prefix: str, seed: int, pilot_max_calls: i
         return af.Nautilus(**common, n_live=leg.n_live, **NAUTILUS_SETTINGS, **extra)
     if leg.sampler == "nss":
         extra = {} if pilot_max_calls is None else {"termination": PILOT_NSS_TERMINATION}
-        return af.NSS(**common, n_live=leg.n_live, **NSS_SETTINGS, **extra)
+        return af.NSS(**common, n_live=leg.n_live, **leg.nss_settings, **extra)
     raise ValueError(f"unknown sampler {leg.sampler!r}")
 
 
@@ -582,7 +657,7 @@ def resolve_leg(args) -> tuple[Leg, str]:
         config_name = f"local_{backend}_{fields.inversion}_{fields.precision}"
     hardware_id = args.hardware_id or ("laptop" if args.local else leg.hardware_id)
     cores = args.cores if args.cores is not None else leg.number_of_cores
-    leg = Leg(leg.name, leg.sampler, leg.n_live, leg.config_name, cores, hardware_id)
+    leg = replace(leg, number_of_cores=cores, hardware_id=hardware_id)
     return leg, config_name
 
 
@@ -636,7 +711,7 @@ def run_search(argv=None, *, sampler: str) -> int:
     )
     print(
         f"  {sampler} / {leg.name}: config {config_name}, n_live {leg.n_live}, "
-        f"cores {leg.number_of_cores}, use_jax {use_jax}, free parameters {model.prior_count}, "
+        f"settings {leg.nss_settings if sampler == 'nss' else NAUTILUS_SETTINGS}, cores {leg.number_of_cores}, use_jax {use_jax}, free parameters {model.prior_count}, "
         f"pilot {args.pilot_max_calls}"
     )
     if args.validate_only:
@@ -724,6 +799,12 @@ def run_search(argv=None, *, sampler: str) -> int:
     }
     if revisions_note:
         row["library_revisions_note"] = revisions_note
+    if leg.name in {scan.name for scan in NSS_SCAN_LEGS}:
+        row["settings_scan"] = (
+            "af.NSS settings scan (autolens_profiling#540): n_live, num_delete and "
+            "num_mcmc_steps varied from the baseline leg a100_nss_live500; every other "
+            "setting the baseline's"
+        )
     if pilot:
         row["status_note"] = "PILOT: capped run, never a result (written under output/)"
     try:
