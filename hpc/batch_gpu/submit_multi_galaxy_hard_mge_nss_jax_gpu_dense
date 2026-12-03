@@ -1,0 +1,92 @@
+#!/bin/bash -l
+#
+# multi_galaxy_hard (N = 40) MGE sampler setup, af.NSS on one A100 (autolens_profiling#540,
+# phase 3). The N = 15 comparison's NSS leg, with only the model and the dataset changed
+# (Science/development/galilean_ns, job 418935 task 1, submit_mge_a100): n_live 500,
+# num_delete 50, num_mcmc_steps 5, checkpoint_interval 20, seed 1, default termination, 4 CPUs.
+#
+#   leg a100_nss_live500
+#
+# Branch code runs from a worktree (AP_ROOT, below), libraries from the 2026.12.1.1 pin the
+# phase-2 profiling cell ran on. Submit from hpc/batch_gpu/ on the login node:
+#
+#   sbatch --no-requeue --export=ALL,AP_ROOT=<worktree> submit_multi_galaxy_hard_mge_nss_jax_gpu_dense
+#
+# --no-requeue: a timing leg. NSS checkpoints every 20 iterations, so a killed leg CAN resume,
+# but a resumed clock is not a measurement: rerun it fresh (the leaf refuses an existing row or
+# output folder; move them aside first).
+#
+# WALL-BASIS: — one row per cell this submit runs. See ../../scripts/misc/wall/README.md.
+#   Nothing measured on this cell, and the wall model is Nautilus-only.
+#   Priors are realistic (library defaults; sigma 0.1" lens centres; human decision
+#   2026-12-02), as at N = 15, so the N = 15 call counts are the base.
+#   Base: the N = 15 NSS run, 669,396 evaluations in 32.8 min (2.94 ms per evaluation).
+#   Evaluations scaled by (40/15)^1.637 = 4.98 (the Nautilus law's exponent; a linear-in-d
+#   information scaling gives 2.7): 3.33M, at 2.94 ms * 1.81 (A100 single-call 12.5 ms at
+#   N = 40 against 6.9 ms at N = 15) = 5.3 ms: 17,700 s (4.9 h). 3x floor: 53,100 s; --time
+#   (24 h, partition limit 27 days) leaves 4.8x, cover for a slice sampler that mixes worse at
+#   d = 40. This leg is its own probe: read its .out iteration rate in the first hour.
+#   cell: multi_galaxy_hard/mge/samplers/nss  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 17700  headroom: 4.8
+#
+#SBATCH -J mgh_nss_jax_gpu_dense
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=24:00:00
+#SBATCH -o output/output.%j.out
+#SBATCH -e error/error.%j.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=james.w.nightingale@durham.ac.uk
+
+export AP_ROOT=${AP_ROOT:-/mnt/ral/jnightin/inference/autolens_inference}
+
+# The release pin: exported BEFORE activate.sh, which reads PYAUTO_LIB_BASE.
+export PYAUTO_LIB_BASE=/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1
+export PYAUTO_RELEASE_PIN=2026.12.1.1
+source $AP_ROOT/activate.sh
+
+for repo in PyAutoNerves PyAutoFit PyAutoArray PyAutoGalaxy PyAutoLens; do
+    tag=$(git -C "$PYAUTO_LIB_BASE/$repo" describe --tags --exact-match HEAD 2>/dev/null || echo none)
+    if [ "$tag" != "$PYAUTO_RELEASE_PIN" ]; then
+        echo "ERROR: $PYAUTO_LIB_BASE/$repo is at $tag, not $PYAUTO_RELEASE_PIN. Refusing to run." >&2
+        exit 5
+    fi
+done
+
+# JAX_PLATFORMS and JAX_ENABLE_X64 are exported EXPLICITLY, never inherited: without the
+# first, this job can silently fall back to CPU and report a "GPU" wall clock that is
+# nothing of the kind; without the second, an fp64 config runs in fp32.
+export JAX_PLATFORM_NAME=cuda
+export JAX_PLATFORMS=cuda,cpu
+export XLA_PYTHON_CLIENT_PREALLOCATE=false
+export JAX_ENABLE_X64=True
+
+# NPROC throttles JAX's CPU thread pool. Unset, this job takes the whole node.
+export NPROC=$SLURM_CPUS_PER_TASK
+
+# Proof of what the job actually got (and the blackjax the shared venv carries: the N = 15
+# NSS run used RAL's blackjax 1.6.2).
+nvidia-smi
+python3 -c "import jax, blackjax; print('jax', jax.__version__, 'blackjax', blackjax.__version__, jax.devices())"
+
+LEG=a100_nss_live500
+SAMPLER=nss
+
+echo "=========================================="
+date
+hostname
+echo "Cell:       multi_galaxy_hard/mge/samplers/$SAMPLER"
+echo "Leg:        $LEG"
+echo "Config:     hpc_a100_jax_gpu_dense_fp64"
+echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
+echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
+
+cd $AP_ROOT
+
+python3 scripts/multi_galaxy_hard/mge/samplers/${SAMPLER}.py --leg $LEG
+
+echo "Finished."
+date

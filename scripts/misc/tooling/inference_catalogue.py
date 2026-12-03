@@ -33,6 +33,8 @@ REFERENCE_SETUPS = (
     ("cluster", "source_plane", "simple", "Simple cluster, source plane"),
     ("cluster", "image_plane", "simple", "Simple cluster, image plane"),
     ("weak", "isothermal", "simple", "Simple weak lensing, isothermal"),
+    # autolens_profiling#540 phase 3: the N = 40 cell as a single-search sampler setup.
+    ("multi_galaxy_hard", "mge", "hst", "HST MGE multi-galaxy hard (N=40) search"),
 )
 #: ``dataset_type`` -> the dataset class its records carry (``Family.data_class``: the
 #: ``dataset/<class>/`` directory), where the two differ. A setup's ``dataset_family`` is

@@ -195046,6 +195046,15 @@
       "model_family": "isothermal",
       "reference_record_id": null,
       "reference_record_id_reason": "No explicitly accepted current baseline with frozen model/prior identities"
+    },
+    {
+      "dataset_family": "multi_galaxy_hard",
+      "id": "multi_galaxy_hard/mge/hst",
+      "instrument": "hst",
+      "label": "HST MGE multi-galaxy hard (N=40) search",
+      "model_family": "mge",
+      "reference_record_id": null,
+      "reference_record_id_reason": "No explicitly accepted current baseline with frozen model/prior identities"
     }
   ],
   "source_commit": "3ebb3158fea01a8732b0c27671a55abe7a8f535c",
