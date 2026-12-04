@@ -75,6 +75,21 @@ model variant, so the exporter binds it to the catalogue setup ``multi_galaxy_ha
 with no path heuristic, and it carries the v2 conditions (``initialization``, ``environment``,
 ``work``) the inference summary publishes. A pilot (``--pilot-max-calls``) writes the same row
 under the gitignored ``output/autolens/pilot/`` instead, so a pilot can never become a result.
+
+Resuming an af.NSS leg (``--resume``)
+-------------------------------------
+
+A timed leg is never resumed by default: the runner refuses an existing row or output folder.
+An af.NSS leg killed at its SLURM limit can be finished with ``--resume``: the same leg, seed
+and settings resolve to the same search identifier folder, and af.NSS reloads its
+``nss_checkpoint.pkl`` (every 20 iterations) and continues. ``--resume`` still refuses an
+existing row, and refuses unless that folder holds a checkpoint and is not completed (anything
+else would start fresh or reload a finished fit). af.NSS's sampler clock (``samples_info``
+``time``) covers only the resumed segment, while its evaluations, dead points, log Z and
+posterior are cumulative. The row says so: ``resumed: true``, ``timing_comparable: false``,
+``segments`` (the earlier segment's wall *estimated* from its own output, with the basis, and
+this segment's SLURM ids and wall) and ``wall_s`` their sum. log Z, max log L and mode recovery
+are unaffected; its timing is never a clean measurement.
 """
 
 from __future__ import annotations
@@ -610,6 +625,167 @@ def write_row(path: Path, row: dict) -> None:
     path.write_text(json.dumps(_jsonable(row), indent=2, sort_keys=True, allow_nan=False) + "\n")
 
 
+# --------------------------------------------------------------------------- resuming a leg
+
+#: af.NSS's resume state, under ``<fit folder>/files/search_internal/`` (PyAutoFit
+#: ``autofit/non_linear/search/nest/nss/search.py``).
+NSS_CHECKPOINT = "nss_checkpoint.pkl"
+
+#: The scan submit's ``--time``: the fallback basis for an earlier segment's wall.
+SEGMENT_LIMIT_S = 12 * 3600
+
+RESUMED_TIMING_NOTE = (
+    "RESUMED from an af.NSS checkpoint: not a clean timing. af.NSS's sampler clock "
+    "(samples_info time) restarts at the resume, so wall_s is this segment's clock plus the "
+    "earlier segment(s)' wall as estimated in segments (basis given there; the iterations after "
+    "the last checkpoint of a killed segment are lost and redone); the resumed segment also "
+    "recompiles. likelihood_evals, the dead points, log Z and the posterior are cumulative over "
+    "segments. log Z, max log L and mode recovery are valid; wall_s and wall_s / "
+    "likelihood_evals are not comparable with an unresumed leg."
+)
+
+
+def refuse_existing(row_path: Path, output_dir: Path, *, resume: bool) -> None:
+    """Refuse to overwrite a timed leg. Without ``resume`` an existing row *or* output folder
+    refuses; with it only a row does (the output folder is what is resumed)."""
+    if not resume:
+        if row_path.exists() or output_dir.exists():
+            # A timed leg is never resumed (a resumed Nautilus clock reads 3-4x high) nor overwritten.
+            raise SystemExit(
+                f"{row_path.relative_to(ROOT)} or {output_dir.relative_to(ROOT)} already exists: "
+                "move it aside to rerun this leg fresh"
+            )
+        return
+    if row_path.exists():
+        raise SystemExit(
+            f"--resume: {row_path.relative_to(ROOT)} already exists: a resumed segment never "
+            "overwrites a row"
+        )
+    if not output_dir.exists():
+        raise SystemExit(
+            f"--resume: {output_dir.relative_to(ROOT)} does not exist: nothing to resume "
+            "(run without --resume)"
+        )
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text()
+    except OSError:
+        return None
+
+
+def earlier_segment(fit_dir: Path, *, is_complete: bool) -> dict:
+    """What the killed segment left in its fit folder, read before the resumed fit rewrites it,
+    and its wall as an explicit estimate with its basis.
+
+    ``fit_dir`` is the search's ``paths.output_path`` (``<output_dir>/nss/<identifier>``). Refuses
+    (``SystemExit``) when there is no checkpoint there (af.NSS would start fresh: a different
+    identifier, or a segment killed before its first checkpoint) or the fit is complete.
+
+    The estimate, in order of preference:
+
+    - ``checkpoint_mtime - .start_time``: the search's start (``files/.start_time``, written by
+      the fit's ``Timer`` at the segment's start and kept on resume) to the last checkpoint
+      write. It includes the segment's start-up and compile and excludes the iterations after
+      the last checkpoint (lost, and redone by the resumed segment).
+    - ``status.json`` ``resources.wall_s``: the attempt's wall at its last status write.
+    - the submit's ``--time`` (12 h), a ceiling.
+    """
+    if is_complete:
+        raise SystemExit(
+            f"--resume: {fit_dir.relative_to(ROOT)} is a completed fit: nothing to resume"
+        )
+    checkpoint = fit_dir / "files" / "search_internal" / NSS_CHECKPOINT
+    if not checkpoint.exists():
+        found = sorted(p.relative_to(ROOT).as_posix() for p in fit_dir.parent.rglob(NSS_CHECKPOINT))
+        raise SystemExit(
+            f"--resume: no {checkpoint.relative_to(ROOT)}: af.NSS would start fresh, not resume "
+            f"(checkpoints under {fit_dir.parent.relative_to(ROOT)}: {found or 'none'})"
+        )
+    checkpoint_mtime = checkpoint.stat().st_mtime
+    start_time = _float(_read_text(fit_dir / "files" / ".start_time"))
+    status_text = _read_text(Path(f"{fit_dir}.status.json"))
+    try:
+        status = json.loads(status_text) if status_text else {}
+    except json.JSONDecodeError:
+        status = {}
+    status_wall = _float((status.get("resources") or {}).get("wall_s"))
+
+    def iso(epoch):
+        if epoch is None:
+            return None
+        return datetime.fromtimestamp(epoch, UTC).isoformat().replace("+00:00", "Z")
+
+    segment = {
+        "segment": 1,
+        "measured": False,
+        "checkpoint_written_at": iso(checkpoint_mtime),
+        "search_started_at": iso(start_time),
+        "status": {k: status.get(k) for k in ("state", "attempt", "job", "started", "updated")}
+        | {"resources_wall_s": status_wall},
+    }
+    if start_time is not None and checkpoint_mtime > start_time:
+        segment["wall_s"] = checkpoint_mtime - start_time
+        segment["wall_s_basis"] = (
+            "estimate: last nss_checkpoint.pkl write minus files/.start_time (the search's "
+            "start, kept on resume): start-up and compile included, the iterations after the "
+            "last checkpoint (lost, redone in the next segment) excluded"
+        )
+    elif status_wall is not None:
+        segment["wall_s"] = status_wall
+        segment["wall_s_basis"] = (
+            "estimate: the earlier attempt's status.json resources.wall_s at its last status "
+            "write (files/.start_time unreadable)"
+        )
+    else:
+        segment["wall_s"] = float(SEGMENT_LIMIT_S)
+        segment["wall_s_basis"] = (
+            "estimate: the submit's --time (12 h), a ceiling; neither files/.start_time nor "
+            "status.json recorded the earlier segment's wall"
+        )
+    return segment
+
+
+def resumed_fields(earlier: dict, environ) -> dict:
+    """The row fields a resumed segment adds before its fit: the flags and both segments."""
+    return {
+        "resumed": True,
+        "timing_comparable": False,
+        "timing_note": RESUMED_TIMING_NOTE,
+        "segments": [
+            earlier,
+            {
+                "segment": 2,
+                "measured": True,
+                "slurm_job_id": environ.get("SLURM_JOB_ID"),
+                "slurm_array_job_id": environ.get("SLURM_ARRAY_JOB_ID"),
+                "slurm_array_task_id": environ.get("SLURM_ARRAY_TASK_ID"),
+                "wall_s": None,
+                "wall_s_basis": "af.NSS samples_info time of this segment (its own clock)",
+                "total_wall_s": None,
+            },
+        ],
+    }
+
+
+def finish_resumed_timing(row: dict) -> None:
+    """After the resumed fit: record this segment's clocks and make ``wall_s`` the explicit sum
+    of the segments (the earlier one an estimate), keeping this segment's own clock too."""
+    current = row["segments"][-1]
+    current["wall_s"] = row.get("wall_s")
+    current["total_wall_s"] = row.get("total_wall_s")
+    walls = [segment.get("wall_s") for segment in row["segments"]]
+    if all(isinstance(w, (int, float)) for w in walls):
+        row["wall_s_segment"] = current["wall_s"]
+        row["wall_s"] = float(sum(walls))
+        row["wall_s_estimated"] = True
+        row["wall_s_note"] = (
+            "sum of segments[].wall_s: this segment's af.NSS clock plus the earlier segment's "
+            "estimated wall (see its wall_s_basis); not comparable with an unresumed leg"
+        )
+
+
 # --------------------------------------------------------------------------- the CLI
 
 
@@ -639,7 +815,19 @@ def parse_args(argv, sampler):
     parser.add_argument(
         "--validate-only", action="store_true", help="build everything, fit nothing"
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help=(
+            "af.NSS only: resume a killed leg from its checkpoint in the existing output folder "
+            "(the row is flagged resumed, timing not comparable)"
+        ),
+    )
     args = parser.parse_args(argv)
+    if args.resume and sampler != "nss":
+        parser.error("--resume is for af.NSS legs only (a resumed Nautilus clock reads 3-4x high)")
+    if args.resume and args.pilot_max_calls is not None:
+        parser.error("--resume is for timed legs, not pilots")
     if (args.local or args.cores is not None) and args.pilot_max_calls is None:
         parser.error("--local / --cores are for pilots only: pass --pilot-max-calls")
     if args.pilot_max_calls is not None and args.pilot_max_calls <= 0:
@@ -719,11 +907,19 @@ def run_search(argv=None, *, sampler: str) -> int:
             print(f"    {path:60s} {prior}")
         print(f"  validated; no fit. Row would be {row_path.relative_to(ROOT)}")
         return 0
-    if not pilot and (row_path.exists() or output_dir.exists()):
-        # A timed leg is never resumed (a resumed Nautilus clock reads 3-4x high) nor overwritten.
-        raise SystemExit(
-            f"{row_path.relative_to(ROOT)} or {output_dir.relative_to(ROOT)} already exists: "
-            "move it aside to rerun this leg fresh"
+    if not pilot:
+        refuse_existing(row_path, output_dir, resume=args.resume)
+    earlier = None
+    if args.resume:
+        # The fit folder af.NSS will use: the identifier of this search and model, as fit sets it.
+        search.paths.model = model
+        fit_dir = Path(search.paths.output_path)
+        earlier = earlier_segment(fit_dir, is_complete=search.paths.is_complete)
+        print(
+            f"  RESUMED SEGMENT: af.NSS continues from {fit_dir.relative_to(ROOT)}/files/"
+            f"search_internal/{NSS_CHECKPOINT} (written {earlier['checkpoint_written_at']}); "
+            f"earlier segment ~{earlier['wall_s']:.0f} s ({earlier['wall_s_basis']}). "
+            "The row is flagged resumed; its timing is not comparable."
         )
 
     revisions, revisions_note = library_revisions_or_note(ROOT)
@@ -807,6 +1003,8 @@ def run_search(argv=None, *, sampler: str) -> int:
         )
     if pilot:
         row["status_note"] = "PILOT: capped run, never a result (written under output/)"
+    if earlier is not None:
+        row.update(resumed_fields(earlier, os.environ))
     try:
         from _inference_cli import device_info_dict
 
@@ -820,6 +1018,8 @@ def run_search(argv=None, *, sampler: str) -> int:
     except BaseException as exc:
         row["total_wall_s"] = time.perf_counter() - start
         row["status"] = f"failed: {type(exc).__name__}: {exc}"
+        if earlier is not None:
+            finish_resumed_timing(row)
         write_row(row_path, row)
         raise
     row["total_wall_s"] = time.perf_counter() - start
@@ -830,6 +1030,8 @@ def run_search(argv=None, *, sampler: str) -> int:
         row["log_likelihood_at_truth"] = log_likelihood_at_truth(model, analysis)
     except Exception as exc:  # the fit completed; a diagnostics failure never costs the row
         row["status"] = f"complete; diagnostics failed: {type(exc).__name__}: {exc}"
+    if earlier is not None:
+        finish_resumed_timing(row)
     write_row(row_path, row)
     print(
         f"  {row['status']}: wall {row.get('wall_s')} s (fit {row['total_wall_s']:.1f} s), "

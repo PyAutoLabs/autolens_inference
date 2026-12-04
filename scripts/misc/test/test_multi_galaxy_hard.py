@@ -450,3 +450,166 @@ def test_the_dataset_is_byte_identical_to_the_profiling_cell():
     if not path.is_file():
         pytest.skip("dataset not simulated in this checkout")
     assert hashlib.sha256(path.read_bytes()).hexdigest().startswith("e695fea94ef49bef")
+
+
+# ---------------------------------------------------------------------------
+# --resume: finishing a killed af.NSS leg from its checkpoint, flagged as such
+# ---------------------------------------------------------------------------
+
+LEG_I = "a100_nss_live500_del100_mcmc20"
+
+
+def _leg_paths(root):
+    """The row and output folder of leg I, seed 1, under ``root``."""
+    leg = mgh.LEGS[LEG_I]
+    row = mgh.results_path(root, leg, leg.config_name, 1)
+    output_dir = root / "output" / "autolens" / "samplers" / leg.directory / "seed_1"
+    return row, output_dir
+
+
+def _resume_allows_an_existing_output_dir(tmp_path, monkeypatch, argv):
+    monkeypatch.setattr(mgh, "ROOT", tmp_path)
+    args = mgh.parse_args(argv, "nss")
+    row, output_dir = _leg_paths(tmp_path)
+    output_dir.mkdir(parents=True)
+    mgh.refuse_existing(row, output_dir, resume=args.resume)
+
+
+def test_without_resume_an_existing_output_dir_refuses_as_before(tmp_path, monkeypatch):
+    monkeypatch.setattr(mgh, "ROOT", tmp_path)
+    args = mgh.parse_args(["--leg", LEG_I], "nss")
+    assert args.resume is False
+    row, output_dir = _leg_paths(tmp_path)
+    mgh.refuse_existing(row, output_dir, resume=False)  # nothing there: runs
+    output_dir.mkdir(parents=True)
+    with pytest.raises(SystemExit) as raised:
+        mgh.refuse_existing(row, output_dir, resume=args.resume)
+    assert str(raised.value) == (
+        f"{row.relative_to(tmp_path)} or {output_dir.relative_to(tmp_path)} already exists: "
+        "move it aside to rerun this leg fresh"
+    )
+    output_dir.rmdir()
+    row.parent.mkdir(parents=True)
+    row.write_text("{}")
+    with pytest.raises(SystemExit):
+        mgh.refuse_existing(row, output_dir, resume=False)
+
+
+def test_resume_allows_an_existing_output_dir(tmp_path, monkeypatch):
+    _resume_allows_an_existing_output_dir(tmp_path, monkeypatch, ["--leg", LEG_I, "--resume"])
+
+
+def test_the_resume_test_fails_if_the_flag_were_ignored(tmp_path, monkeypatch):
+    """Control: a parser that dropped --resume would refuse the existing output folder."""
+    real = mgh.parse_args
+
+    def ignoring(argv, sampler):
+        args = real(argv, sampler)
+        args.resume = False
+        return args
+
+    monkeypatch.setattr(mgh, "parse_args", ignoring)
+    with pytest.raises(SystemExit):
+        _resume_allows_an_existing_output_dir(tmp_path, monkeypatch, ["--leg", LEG_I, "--resume"])
+
+
+def test_resume_still_refuses_an_existing_row_and_needs_an_output_dir(tmp_path, monkeypatch):
+    monkeypatch.setattr(mgh, "ROOT", tmp_path)
+    row, output_dir = _leg_paths(tmp_path)
+    with pytest.raises(SystemExit, match="nothing to resume"):
+        mgh.refuse_existing(row, output_dir, resume=True)
+    output_dir.mkdir(parents=True)
+    row.parent.mkdir(parents=True)
+    row.write_text("{}")
+    with pytest.raises(SystemExit, match="never overwrites a row"):
+        mgh.refuse_existing(row, output_dir, resume=True)
+
+
+def test_resume_is_for_timed_nss_legs_only():
+    with pytest.raises(SystemExit):
+        mgh.parse_args(["--leg", "a100_nautilus_live500", "--resume"], "nautilus")
+    with pytest.raises(SystemExit):
+        mgh.parse_args(["--leg", LEG_I, "--resume", "--pilot-max-calls", "10"], "nss")
+
+
+def _fit_dir(tmp_path, *, start=1_000.0, checkpoint_at=40_000.0, status=None, checkpoint=True):
+    fit_dir = tmp_path / "output" / "x" / "nss" / "f62991cd61faf3dcfacff4e5f9488def"
+    internal = fit_dir / "files" / "search_internal"
+    internal.mkdir(parents=True)
+    if start is not None:
+        (fit_dir / "files" / ".start_time").write_text(str(start))
+    if checkpoint:
+        path = internal / mgh.NSS_CHECKPOINT
+        path.write_bytes(b"x")
+        os.utime(path, (checkpoint_at, checkpoint_at))
+    if status is not None:
+        import json
+
+        (fit_dir.parent / f"{fit_dir.name}.status.json").write_text(json.dumps(status))
+    return fit_dir
+
+
+def test_the_earlier_segment_wall_is_an_estimate_from_its_own_output(tmp_path, monkeypatch):
+    monkeypatch.setattr(mgh, "ROOT", tmp_path)
+    status = {"state": "running", "attempt": 1, "resources": {"wall_s": 38_000.0}}
+    earlier = mgh.earlier_segment(_fit_dir(tmp_path, status=status), is_complete=False)
+    assert earlier["wall_s"] == 39_000.0 and earlier["measured"] is False
+    assert earlier["wall_s_basis"].startswith("estimate: last nss_checkpoint.pkl write")
+    assert earlier["status"]["resources_wall_s"] == 38_000.0
+    assert earlier["status"]["attempt"] == 1
+
+
+def test_the_earlier_segment_falls_back_to_status_then_the_time_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(mgh, "ROOT", tmp_path)
+    status = {"resources": {"wall_s": 38_000.0}}
+    earlier = mgh.earlier_segment(_fit_dir(tmp_path, start=None, status=status), is_complete=False)
+    assert earlier["wall_s"] == 38_000.0 and "status.json" in earlier["wall_s_basis"]
+    earlier = mgh.earlier_segment(_fit_dir(tmp_path / "b", start=None), is_complete=False)
+    assert earlier["wall_s"] == 43_200.0 and "ceiling" in earlier["wall_s_basis"]
+
+
+def test_resume_refuses_without_a_checkpoint_or_on_a_completed_fit(tmp_path, monkeypatch):
+    monkeypatch.setattr(mgh, "ROOT", tmp_path)
+    with pytest.raises(SystemExit, match="would start fresh"):
+        mgh.earlier_segment(_fit_dir(tmp_path, checkpoint=False), is_complete=False)
+    with pytest.raises(SystemExit, match="completed fit"):
+        mgh.earlier_segment(_fit_dir(tmp_path / "b"), is_complete=True)
+
+
+def test_a_resumed_row_is_flagged_and_sums_its_segments_explicitly(tmp_path, monkeypatch):
+    monkeypatch.setattr(mgh, "ROOT", tmp_path)
+    earlier = mgh.earlier_segment(_fit_dir(tmp_path), is_complete=False)
+    environ = {"SLURM_JOB_ID": "420100", "SLURM_ARRAY_JOB_ID": "420100", "SLURM_ARRAY_TASK_ID": "7"}
+    row = {"status": "incomplete"}
+    row.update(mgh.resumed_fields(earlier, environ))
+    assert row["resumed"] is True and row["timing_comparable"] is False
+    assert "not a clean timing" in row["timing_note"]
+    current = row["segments"][1]
+    assert (current["slurm_job_id"], current["slurm_array_task_id"]) == ("420100", "7")
+    row.update(wall_s=2_000.0, total_wall_s=2_100.0, likelihood_evals=5)
+    mgh.finish_resumed_timing(row)
+    assert row["segments"][1]["wall_s"] == 2_000.0
+    assert row["segments"][1]["total_wall_s"] == 2_100.0
+    assert row["wall_s_segment"] == 2_000.0
+    assert row["wall_s"] == 39_000.0 + 2_000.0
+    assert row["wall_s_estimated"] is True and "estimated" in row["wall_s_note"]
+
+
+def _scan_python_line(environ):
+    """The scan submit's leaf call, as bash expands it with ``environ``."""
+    import subprocess
+
+    text = (ROOT / "hpc/batch_gpu/submit_multi_galaxy_hard_mge_nss_scan_jax_gpu_dense").read_text()
+    (line,) = [ln for ln in text.splitlines() if ln.startswith("python3 scripts/")]
+    script = f'SAMPLER=nss LEG={LEG_I} SEED=1; set -- {line}; echo "$@"'
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **environ}
+    return subprocess.run(
+        ["bash", "-c", script], env=env, capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def test_the_scan_submit_passes_extra_args_and_is_unchanged_without_them():
+    base = f"python3 scripts/multi_galaxy_hard/mge/samplers/nss.py --leg {LEG_I} --seed 1"
+    assert _scan_python_line({}) == base
+    assert _scan_python_line({"EXTRA_ARGS": ""}) == base
+    assert _scan_python_line({"EXTRA_ARGS": "--resume"}) == base + " --resume"

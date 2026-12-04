@@ -26,7 +26,12 @@
 #
 # --no-requeue: timing legs. NSS checkpoints every 20 iterations, so a killed leg CAN resume,
 # but a resumed clock is not a measurement: rerun it fresh (the leaf refuses an existing row or
-# output folder; move them aside first).
+# output folder; move them aside first), or finish it as a flagged resumed segment, one task
+# only, with EXTRA_ARGS (appended to the leaf's arguments; unset, the array is unchanged):
+#
+#   sbatch --no-requeue --array=7 --export=ALL,AP_ROOT=<worktree>,EXTRA_ARGS=--resume submit_multi_galaxy_hard_mge_nss_scan_jax_gpu_dense
+#
+# The row is then flagged resumed / timing_comparable false (see _multi_galaxy_hard.py).
 #
 # WALL-BASIS: — one row per cell this submit runs. See ../../scripts/misc/wall/README.md.
 #   Every task runs the one cell below. Basis: the baseline N = 40 af.NSS run (job 419782,
@@ -113,10 +118,11 @@ echo "Seed:       $SEED"
 echo "Config:     hpc_a100_jax_gpu_dense_fp64"
 echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
 echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
+echo "Extra args: ${EXTRA_ARGS:-none}"
 
 cd $AP_ROOT
 
-python3 scripts/multi_galaxy_hard/mge/samplers/${SAMPLER}.py --leg $LEG --seed $SEED
+python3 scripts/multi_galaxy_hard/mge/samplers/${SAMPLER}.py --leg $LEG --seed $SEED ${EXTRA_ARGS:-}
 
 echo "Finished."
 date
