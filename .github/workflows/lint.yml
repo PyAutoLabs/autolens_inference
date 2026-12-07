@@ -223,3 +223,9 @@ jobs:
           # autolens_profiling#540: the multi_galaxy_hard (N = 40) sampler leaves, after --leg.
           python scripts/multi_galaxy_hard/mge/samplers/nautilus.py --leg ral_cpu_nautilus_live500
           python scripts/multi_galaxy_hard/mge/samplers/nss.py --leg a100_nss_live500
+          # autolens_profiling#544: the pixelized (N = 35 / 37) sampler leaves.
+          python scripts/multi_galaxy_hard/delaunay/samplers/nautilus.py --leg a100_nautilus_live500
+          python scripts/multi_galaxy_hard/delaunay/samplers/nss.py --leg a100_nss_live250_del125_mcmc35
+          python scripts/multi_galaxy_hard/rectangular/samplers/nautilus.py --leg a100_nautilus_live150
+          python scripts/multi_galaxy_hard/rectangular/samplers/nss.py --leg a100_nss_live500
+          python scripts/multi_galaxy_hard/probes/gradient_fd.py

@@ -199869,6 +199869,24 @@
       "model_family": "mge",
       "reference_record_id": null,
       "reference_record_id_reason": "No explicitly accepted current baseline with frozen model/prior identities"
+    },
+    {
+      "dataset_family": "multi_galaxy_hard",
+      "id": "multi_galaxy_hard/delaunay/hst",
+      "instrument": "hst",
+      "label": "HST Delaunay multi-galaxy hard (N=35) search",
+      "model_family": "delaunay",
+      "reference_record_id": null,
+      "reference_record_id_reason": "No explicitly accepted current baseline with frozen model/prior identities"
+    },
+    {
+      "dataset_family": "multi_galaxy_hard",
+      "id": "multi_galaxy_hard/rectangular/hst",
+      "instrument": "hst",
+      "label": "HST rectangular multi-galaxy hard (N=37) search",
+      "model_family": "rectangular",
+      "reference_record_id": null,
+      "reference_record_id_reason": "No explicitly accepted current baseline with frozen model/prior identities"
     }
   ],
   "source_commit": "2632b94247e6b897ef8666518d03f2d8bd43e967",

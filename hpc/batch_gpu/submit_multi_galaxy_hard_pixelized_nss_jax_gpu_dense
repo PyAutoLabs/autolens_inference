@@ -1,0 +1,121 @@
+#!/bin/bash -l
+#
+# multi_galaxy_hard pixelized sampler setups (autolens_profiling#544, phase 2), af.NSS on one
+# A100 per task, on the Delaunay (N = 35) and rectangular (N = 37) models. Two legs per variant:
+# the N = 40 baseline (submit_multi_galaxy_hard_mge_nss_jax_gpu_dense: n_live 500, num_delete 50,
+# num_mcmc_steps 5, checkpoint_interval 20, seed 1, default termination, 4 CPUs) and the log Z
+# reference, the N = 40 scan's leg H (n_live 250, num_delete 125) with num_mcmc_steps = d (35 /
+# 37): at N = 40 five slice steps found the mode about half the time, and H and I agreed. The
+# pixelized likelihood runs at af.NSS chunk_size 20 (jax.lax.map in place of jax.vmap, the same
+# algorithm; A100 memory).
+#
+#   task  variant      leg                              n_live  num_delete  num_mcmc_steps
+#   0     delaunay     a100_nss_live500                    500          50               5
+#   1     rectangular  a100_nss_live500                    500          50               5
+#   2     delaunay     a100_nss_live250_del125_mcmc35      250         125              35
+#   3     rectangular  a100_nss_live250_del125_mcmc37      250         125              37
+#
+# Throttled %2: with the Nautilus array (%1, after the probe) this task holds at most 3 A100s.
+#
+# Branch code runs from a worktree (AP_ROOT, below), libraries from the 2026.12.1.1 pin the
+# profiling cells ran on. Submit from hpc/batch_gpu/ on the login node:
+#
+#   sbatch --no-requeue --export=ALL,AP_ROOT=<worktree> submit_multi_galaxy_hard_pixelized_nss_jax_gpu_dense
+#
+# --no-requeue: timing legs. Every task here is EXPECTED to need --resume: af.NSS checkpoints
+# every 20 iterations, and a task killed at its 16 h limit is finished as a flagged resumed
+# segment (row resumed: true, timing_comparable: false; log Z, max log L and the mode are
+# unaffected), one task at a time, with EXTRA_ARGS appended to the leaf's arguments:
+#
+#   sbatch --no-requeue --array=2 --export=ALL,AP_ROOT=<worktree>,EXTRA_ARGS=--resume submit_multi_galaxy_hard_pixelized_nss_jax_gpu_dense
+#
+# Basis (prose; no estimate below is offered as a wall, see the rows). The N = 40 A100 runs
+# spent ~6 ms per evaluation beyond the 1.13 ms vmapped MGE per-call (baseline 419782: 12,966 s
+# for 1.82M evaluations; H: 29,369 s for 4.44M). Adding the profiled pixelized per-call
+# (29.6 ms Delaunay, 22.7 ms rectangular) gives ~36 / ~29 ms per evaluation. Evaluations: the
+# N = 40 baseline's 1.8M (not scaled down for d); the reference H's 4.44M times d / 40 (3.9M /
+# 4.1M). Baseline ~18 h Delaunay / ~14.5 h rectangular; reference ~39 h / ~33 h. --time is
+# the N = 40 cap of 16 h, so the references need two or three segments (--resume) and the
+# Delaunay baseline probably one more: the rows offer no wall (probe-first). Each task is its
+# own probe: read its .out iteration rate in the first hour.
+#
+# WALL-BASIS: one row per cell this submit runs. See ../../scripts/misc/wall/README.md.
+#   cell: multi_galaxy_hard/delaunay/samplers/nss  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes
+#   cell: multi_galaxy_hard/rectangular/samplers/nss  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes
+#
+#SBATCH -J mghpix_nss_jax_gpu_dense
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=16:00:00
+#SBATCH --array=0-3%2
+#SBATCH -o output/output.%A_%a.out
+#SBATCH -e error/error.%A_%a.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=james.w.nightingale@durham.ac.uk
+
+export AP_ROOT=${AP_ROOT:-/mnt/ral/jnightin/inference/autolens_inference}
+
+# The release pin: exported BEFORE activate.sh, which reads PYAUTO_LIB_BASE.
+export PYAUTO_LIB_BASE=/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1
+export PYAUTO_RELEASE_PIN=2026.12.1.1
+source $AP_ROOT/activate.sh
+
+for repo in PyAutoNerves PyAutoFit PyAutoArray PyAutoGalaxy PyAutoLens; do
+    tag=$(git -C "$PYAUTO_LIB_BASE/$repo" describe --tags --exact-match HEAD 2>/dev/null || echo none)
+    if [ "$tag" != "$PYAUTO_RELEASE_PIN" ]; then
+        echo "ERROR: $PYAUTO_LIB_BASE/$repo is at $tag, not $PYAUTO_RELEASE_PIN. Refusing to run." >&2
+        exit 5
+    fi
+done
+
+# JAX_PLATFORMS and JAX_ENABLE_X64 are exported EXPLICITLY, never inherited: without the
+# first, this job can silently fall back to CPU and report a "GPU" wall clock that is
+# nothing of the kind; without the second, an fp64 config runs in fp32.
+export JAX_PLATFORM_NAME=cuda
+export JAX_PLATFORMS=cuda,cpu
+export XLA_PYTHON_CLIENT_PREALLOCATE=false
+export JAX_ENABLE_X64=True
+
+# NPROC throttles JAX's CPU thread pool. Unset, this job takes the whole node.
+export NPROC=$SLURM_CPUS_PER_TASK
+
+# Proof of what the job actually got (and the blackjax the shared venv carries).
+nvidia-smi
+python3 -c "import jax, blackjax; print('jax', jax.__version__, 'blackjax', blackjax.__version__, jax.devices())"
+
+VARIANTS=(delaunay rectangular delaunay rectangular)
+LEGS=(
+    a100_nss_live500
+    a100_nss_live500
+    a100_nss_live250_del125_mcmc35
+    a100_nss_live250_del125_mcmc37
+)
+I=${SLURM_ARRAY_TASK_ID:?this is an array submit: sbatch it, do not run it directly}
+VARIANT=${VARIANTS[$I]}
+LEG=${LEGS[$I]}
+
+echo "=========================================="
+date
+hostname
+echo "Cell:       multi_galaxy_hard/$VARIANT/samplers/nss"
+echo "Task:       $I"
+echo "Leg:        $LEG"
+echo "Config:     hpc_a100_jax_gpu_dense_fp64"
+echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
+echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
+echo "Extra args: ${EXTRA_ARGS:-none}"
+
+cd $AP_ROOT
+
+case $VARIANT in
+    delaunay) python3 scripts/multi_galaxy_hard/delaunay/samplers/nss.py --leg $LEG ${EXTRA_ARGS:-} ;;
+    rectangular) python3 scripts/multi_galaxy_hard/rectangular/samplers/nss.py --leg $LEG ${EXTRA_ARGS:-} ;;
+esac
+
+echo "Finished."
+date

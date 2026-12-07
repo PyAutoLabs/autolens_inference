@@ -1,4 +1,4 @@
-"""The multi_galaxy_hard (N = 40) sampler setup: the model, the four legs and one search.
+"""The multi_galaxy_hard sampler setups (N = 40 MGE, N = 35 Delaunay, N = 37 rectangular).
 
 autolens_profiling#540, phase 3. The setup ``multi_galaxy_hard/mge/hst`` is the profiled N = 40
 cell fitted by one non-linear search, so the Galilean NS vs Nautilus comparison made at N = 15
@@ -90,6 +90,55 @@ posterior are cumulative. The row says so: ``resumed: true``, ``timing_comparabl
 ``segments`` (the earlier segment's wall *estimated* from its own output, with the basis, and
 this segment's SLURM ids and wall) and ``wall_s`` their sum. log Z, max log L and mode recovery
 are unaffected; its timing is never a clean measurement.
+
+The pixelized variants (autolens_profiling#544, phase 2)
+---------------------------------------------------------
+
+``multi_galaxy_hard/delaunay/hst`` (N = 35) and ``multi_galaxy_hard/rectangular/hst`` (N = 37)
+are the profiled pixelized cells (autolens_profiling ``cell_builders/galaxy_group.py``, merged in
+autolens_profiling#548) fitted by one search, on the same dataset. The lenses and shear are
+:func:`build_model_realistic`'s, unchanged (human decision on #544); the two MGE sources become
+one ``source`` galaxy at z = 1.0 whose pixelization reconstructs both, built as the profiling
+presets build it (:data:`PIXELIZED_PRESETS`, mirrored from ``_production_config``):
+
+- ``delaunay``: ``hst_source_pix_2_standard_multi_galaxy_hard``, ``al.mesh.Delaunay`` over 1250
+  Hilbert vertices (weights 3.5 / 0.01) plus 30 zeroed circle-edge points, free ``AdaptSplit``
+  (inner / outer coefficient LogUniform(1e-6, 1e6), signal scale Uniform(0, 1)): 30 + 2 + 3 = 35;
+- ``rectangular``: ``hst_rect_adapt_standard_multi_galaxy_hard``,
+  ``RectangularBilinearAdaptImage`` 35 x 35 with free weight power Uniform(0, 10) and floor
+  LogUniform(1e-5, 1), free ``Adapt`` (library-default priors): 30 + 2 + 5 = 37.
+
+**The adapt image is derived from the truth** (human decision on #544): the lens-subtracted S/N
+of the true tracer (every lens-plane galaxy removed, floored at ``adapt_minimum_percent``), which
+stands in for the earlier pipeline stage a real fit would take it from. The uncapped map cuts the
+pixelization over-sampling (4 above S/N 3, else 2); capped at S/N 3 it drives the Hilbert mesh
+and the adaptive regularization. The analysis is the profiling cell's: ``al.Settings
+(use_border_relocator=True, nnls_warm_start_memo=False)``, no positions likelihood. Its
+likelihood at the profiling cell's own point reproduces the profiled log evidence (16117.674
+Delaunay, 12885.123 rectangular).
+
+The hyperparameters have no truth. :data:`REFERENCE_HYPERPARAMETERS` holds the profiled cell's
+values (its seeded iid draw 0), so ``log_likelihood_at_truth`` of a pixelized row is the true
+lenses and shear at those hyperparameters: a reference, not a maximum over the hyperparameters.
+A sampler's max log L may therefore exceed it without being a wrong mode; judge the mode on the
+lens parameters.
+
+**Memory (GPU only, human 2026-12-04).** A dense pixelized likelihood holds an image x source
+mapping matrix per point: the profiled A100 vmap of 16 used ~18 GB of 80 GB, and earlier
+pixelized NSS runs ran out of memory unchunked. A JAX Nautilus fit vmaps each whole batch of
+``n_batch`` points in one call (``Fitness`` does not chunk it): at the MGE legs' ``n_batch=100``
+the rectangular likelihood asks for one 59 GB allocation (laptop pilot, 2026-12-07). So the
+pixelized legs cap the vmap width at :data:`PIXELIZED_VMAP_CHUNK` = 20: af.NSS through its
+``chunk_size`` (``jax.lax.map`` in place of ``jax.vmap`` over the ``num_delete`` particles and
+the initial ``n_live`` draws, the same algorithm; ``num_delete`` stays the leg's), Nautilus
+through ``n_batch=20``, the repo's pixelized Nautilus setting (the imaging pixelized sampler
+leaves' ``--batch 20``, the SLaM pixelized stages' ``n_batch`` 20). ``n_batch`` sets only how
+many points Nautilus proposes per likelihood call, not its live points or bounds; rows record it
+in ``search_settings``.
+
+The pixelized legs are the MGE base legs on the A100 (Nautilus n_live 150 and 500, the af.NSS
+baseline 500/50/5) plus one af.NSS log Z reference leg with ``num_mcmc_steps = d``
+(:data:`VARIANT_LEGS`); there is no CPU leg (GPU only, human 2026-12-04).
 """
 
 from __future__ import annotations
@@ -117,9 +166,14 @@ from _inference_cli import parse_config_name, row_stem, split_config_name  # noq
 
 DATASET_TYPE = "multi_galaxy_hard"
 VARIANT = "mge"
+#: The likelihood variants: the N = 40 MGE setup and its pixelized pair (autolens_profiling#544).
+VARIANTS = ("mge", "delaunay", "rectangular")
+PIXELIZED = ("delaunay", "rectangular")
 INSTRUMENT = "hst"
 MODEL_VARIANT = "default"
 FREE_PARAMETERS = 40
+#: Free parameters per variant (the profiled cells' prior counts).
+FREE_PARAMETERS_BY_VARIANT = {"mge": 40, "delaunay": 35, "rectangular": 37}
 #: The N = 15 runs' seed (``galilean_ns_mge.py --seed 1`` in both submits).
 SEED = 1
 SAMPLERS = ("nautilus", "nss")
@@ -210,6 +264,13 @@ NSS_SCAN = (
 )
 NSS_SCAN_LEGS = tuple(_nss_scan_leg(*settings) for settings in NSS_SCAN)
 
+#: The af.NSS log Z reference leg of each pixelized variant (autolens_profiling#544): the N = 40
+#: scan's leg H (n_live 250, num_delete 125) with ``num_mcmc_steps = d``, the variant's free
+#: parameter count, so a new point is decorrelated as H's was at d = 40.
+PIXELIZED_REFERENCE_LEGS = {
+    variant: _nss_scan_leg(250, 125, FREE_PARAMETERS_BY_VARIANT[variant]) for variant in PIXELIZED
+}
+
 
 LEGS = {
     leg.name: leg
@@ -240,8 +301,38 @@ LEGS = {
             "ral-cpu-8core-8workers",
         ),
         *NSS_SCAN_LEGS,
+        *PIXELIZED_REFERENCE_LEGS.values(),
     )
 }
+
+#: The A100 legs both pixelized variants share: the MGE base legs, no CPU leg (GPU only,
+#: human 2026-12-04).
+PIXELIZED_BASE_LEGS = ("a100_nautilus_live150", "a100_nautilus_live500", "a100_nss_live500")
+
+#: The legs each variant runs. The MGE setup keeps every N = 40 leg; a pixelized variant runs
+#: the A100 base legs and its own log Z reference leg.
+VARIANT_LEGS = {
+    "mge": tuple(
+        name for name in LEGS if name not in {ref.name for ref in PIXELIZED_REFERENCE_LEGS.values()}
+    ),
+    **{
+        variant: (*PIXELIZED_BASE_LEGS, PIXELIZED_REFERENCE_LEGS[variant].name)
+        for variant in PIXELIZED
+    },
+}
+
+#: The vmap width of a pixelized likelihood on the A100: af.NSS ``chunk_size`` and Nautilus's
+#: ``n_batch`` (module docstring, "Memory"), near the profiled vmap of 16 (~18 GB of 80 GB).
+PIXELIZED_VMAP_CHUNK = 20
+
+
+def nautilus_settings(variant: str = VARIANT) -> dict:
+    """:data:`NAUTILUS_SETTINGS`, with ``n_batch`` at :data:`PIXELIZED_VMAP_CHUNK` for a
+    pixelized variant (module docstring, "Memory")."""
+    if variant in PIXELIZED:
+        return {**NAUTILUS_SETTINGS, "n_batch": PIXELIZED_VMAP_CHUNK}
+    return dict(NAUTILUS_SETTINGS)
+
 
 #: The laptop form of each backend for ``--local`` pilots: the A100 legs' JAX likelihood runs
 #: on the CPU, the numba leg stays numba.
@@ -261,8 +352,107 @@ PRIOR_POLICY = "realistic"
 LENS_CENTRE_SIGMA = 0.1
 
 
-def build_model_realistic():
+#: The profiled pixelized presets (autolens_profiling ``_production_config``:
+#: ``standard_size_preset`` of ``HST_SOURCE_PIX_2`` / ``HST_RECT_ADAPT``, renamed by
+#: ``galaxy_group.standard_preset``), the fields the cell builds its mesh, regularization and
+#: data from. Both share the adapt S/N cap and the pixelization over-sampling rule.
+PIXELIZED_PRESETS = {
+    "delaunay": {
+        "name": "hst_source_pix_2_standard_multi_galaxy_hard",
+        "mesh": "Delaunay",
+        "hilbert_pixels": 1250,
+        "edge_pixels": 30,
+        "hilbert_weight_power": 3.5,
+        "hilbert_weight_floor": 0.01,
+        "regularization": "AdaptSplit",
+    },
+    "rectangular": {
+        "name": "hst_rect_adapt_standard_multi_galaxy_hard",
+        "mesh": "RectangularBilinearAdaptImage",
+        "rect_pixels_yx": 35,
+        "regularization": "Adapt",
+    },
+}
+#: The source adapt image's S/N cap (mesh and regularization) and the pixelization over-sampling
+#: cut on the uncapped map: sub-size 4 above S/N 3, else 2 (``HST_SOURCE_PIX_2`` /
+#: ``HST_RECT_ADAPT``: adapt_snr_cap, pix_snr_cut, pix_high, pix_low).
+ADAPT_SNR_CAP = 3.0
+PIX_SNR_CUT = 3.0
+PIX_HIGH = 4
+PIX_LOW = 2
+#: The production priors (``ProductionPreset.adapt_split_priors``;
+#: ``PRODUCTION_RECT_WEIGHT_PRIORS``). ``Adapt`` takes the library defaults, as the cell does.
+ADAPT_SPLIT_PRIORS = {
+    "inner_coefficient": ("LogUniform", 1.0e-6, 1.0e6),
+    "outer_coefficient": ("LogUniform", 1.0e-6, 1.0e6),
+    "signal_scale": ("Uniform", 0.0, 1.0),
+}
+RECT_WEIGHT_PRIORS = {
+    "weight_power": ("Uniform", 0.0, 10.0),
+    "weight_floor": ("LogUniform", 1.0e-5, 1.0),
+}
+#: The hyperparameters' reference values: the profiled cell's seeded iid draw 0
+#: (autolens_profiling ``galaxy_group.standard_cell``, preset seed 235), the point whose log
+#: evidence the profiling rows record. They have no truth; ``truth_value`` returns these.
+REFERENCE_HYPERPARAMETERS = {
+    "delaunay": {
+        "galaxies.source.pixelization.regularization.inner_coefficient": 0.9940629058281788,
+        "galaxies.source.pixelization.regularization.outer_coefficient": 0.09295938506413173,
+        "galaxies.source.pixelization.regularization.signal_scale": 0.41327450881715,
+    },
+    "rectangular": {
+        "galaxies.source.pixelization.mesh.weight_power": 4.99784489007424,
+        "galaxies.source.pixelization.mesh.weight_floor": 0.001175228146635378,
+        "galaxies.source.pixelization.regularization.inner_coefficient": 0.09105296779086883,
+        "galaxies.source.pixelization.regularization.outer_coefficient": 0.10969853174449844,
+        "galaxies.source.pixelization.regularization.signal_scale": 0.57895140472886,
+    },
+}
+
+
+def _prior(af, kind: str, lower: float, upper: float):
+    cls = af.LogUniformPrior if kind == "LogUniform" else af.UniformPrior
+    return cls(lower_limit=lower, upper_limit=upper)
+
+
+def delaunay_vertices() -> int:
+    """The Delaunay mesh's vertex count: the Hilbert vertices plus the zeroed edge points."""
+    preset = PIXELIZED_PRESETS["delaunay"]
+    return preset["hilbert_pixels"] + preset["edge_pixels"]
+
+
+def pixelization_model(variant: str):
+    """The pixelized source's ``af.Model(al.Pixelization)``, as the profiling cell builds it
+    (``_production_config.production_mesh`` / ``regularization_model``): free hyperparameters,
+    production priors."""
+    import autofit as af
+    import autolens as al
+
+    preset = PIXELIZED_PRESETS[variant]
+    if variant == "delaunay":
+        # An instance, as production_mesh builds it (no free mesh parameters; library-default
+        # areas_factor).
+        mesh = al.mesh.Delaunay(pixels=delaunay_vertices(), zeroed_pixels=preset["edge_pixels"])
+        regularization = af.Model(al.reg.AdaptSplit)
+        for name, (kind, lower, upper) in ADAPT_SPLIT_PRIORS.items():
+            setattr(regularization, name, _prior(af, kind, lower, upper))
+    elif variant == "rectangular":
+        side = preset["rect_pixels_yx"]
+        mesh = af.Model(al.mesh.RectangularBilinearAdaptImage, shape=(side, side))
+        for name, (kind, lower, upper) in RECT_WEIGHT_PRIORS.items():
+            setattr(mesh, name, _prior(af, kind, lower, upper))
+        regularization = af.Model(al.reg.Adapt)
+    else:
+        raise ValueError(f"{variant!r} is not a pixelized variant ({PIXELIZED})")
+    return af.Model(al.Pixelization, mesh=mesh, regularization=regularization)
+
+
+def build_model_realistic(variant: str = VARIANT):
     """The N = 40 model with realistic priors (human decision 2026-12-02, autolens_profiling#540).
+
+    A pixelized ``variant`` (``delaunay`` N = 35, ``rectangular`` N = 37; autolens_profiling#544)
+    keeps the lenses and shear exactly and replaces the two MGE sources with one ``source`` at
+    z = 1.0 carrying :func:`pixelization_model`, created first, as the profiling cell creates it.
 
     The parameters are the profiling cell's (``galaxy_group.build_model("multi_galaxy_hard",
     "mge")``, 3423ed02), 40 in all, but the priors are what a real fit would use:
@@ -280,9 +470,12 @@ def build_model_realistic():
     import autofit as af
     import autolens as al
 
+    if variant not in VARIANTS:
+        raise ValueError(f"unknown variant {variant!r} ({VARIANTS})")
     spec = SPECS[DATASET_TYPE]
     truth = TRUTH[DATASET_TYPE]
     sigma_min = spec.pixel_scale / 10.0
+    pixelization = pixelization_model(variant) if variant in PIXELIZED else None
 
     lenses = {}
     for i, (centre, _einstein_radius, _axis_ratio, _angle) in enumerate(truth["lenses"]):
@@ -301,6 +494,10 @@ def build_model_realistic():
 
     field = af.Model(al.MassField, redshift=0.5, shear=af.Model(al.mp.ExternalShear))
 
+    if pixelization is not None:
+        source = af.Model(al.Galaxy, redshift=1.0, pixelization=pixelization)
+        return af.Collection(galaxies=af.Collection(**lenses, source=source), fields=field)
+
     sources = {}
     for j in range(len(truth["sources"])):
         source_bulge = al.model_util.mge_model_from(
@@ -314,18 +511,21 @@ def build_model_realistic():
     return af.Collection(galaxies=af.Collection(**lenses, **sources), fields=field)
 
 
-def truth_value(path: str) -> float:
+def truth_value(path: str, variant: str = VARIANT) -> float:
     """The true value of one free parameter, from its dotted path (:data:`TRUTH`).
 
     Lens light centre and ellipticity are the simulated Sersic's; mass centre, ellipticity,
     Einstein radius and slope the PowerLaw's; the source MGE centre and ellipticity the
-    SersicCore's. MGE intensities are linear, so not free.
+    SersicCore's. MGE intensities are linear, so not free. A pixelized source's hyperparameters
+    have no truth: their :data:`REFERENCE_HYPERPARAMETERS` (the profiled cell's draw 0).
     """
     import autolens as al
 
     truth = TRUTH[DATASET_TYPE]
     parts = path.split(".")
     leaf = parts[-1]
+    if "pixelization" in parts:
+        return float(REFERENCE_HYPERPARAMETERS[variant][path])
     if parts[-2] == "shear":
         return float(truth["shear"][0 if leaf == "gamma_1" else 1])
     galaxy = parts[1]
@@ -353,11 +553,11 @@ def posterior_path_of(name) -> str:
     return posterior_path(name)
 
 
-def truth_vector(model) -> list[float]:
+def truth_vector(model, variant: str = VARIANT) -> list[float]:
     """Every free parameter's true value, in the model's vector order."""
     from slam._core import posterior_path
 
-    return [truth_value(posterior_path(name)) for name in model.all_names]
+    return [truth_value(posterior_path(name), variant) for name in model.all_names]
 
 
 def prior_table(model) -> list[tuple[str, str]]:
@@ -426,19 +626,175 @@ def load_masked(root: Path):
     return dataset.apply_over_sampling(over_sample_size_lp=over_sample_size), path
 
 
+def source_snr(dataset, data_path: Path):
+    """The truth-derived source adapt image (autolens_profiling ``production_source_snr``):
+    ``(data - true lens-plane image) / noise``, the lens light PSF-blurred on the light-profile
+    grid, floored at ``adapt_minimum_percent`` of its maximum; uncapped. Returns
+    ``(snr, minimum_percent)``."""
+    import autolens as al
+    import numpy as np
+
+    try:
+        from autoconf import conf
+
+        minimum_percent = float(conf.instance["general"]["adapt"]["adapt_minimum_percent"])
+    except Exception:  # noqa: BLE001 - the library default
+        minimum_percent = 0.01
+    tracer = al.from_json(file_path=Path(data_path) / "tracer.json")
+    planes = tracer.blurred_image_2d_list_from(
+        grid=dataset.grids.lp, blurring_grid=dataset.grids.blurring, psf=dataset.psf
+    )
+    snr = (np.asarray(dataset.data) - np.asarray(planes[0])) / np.asarray(dataset.noise_map)
+    snr = np.maximum(snr, minimum_percent * np.max(snr))
+    return al.Array2D(values=snr, mask=dataset.mask), minimum_percent
+
+
+def pixelized_data(dataset, data_path: Path, variant: str):
+    """``(dataset, adapt_images, record)`` for a pixelized variant, as the profiling cell builds
+    them (``galaxy_group.standard_pixelized_data``, ``_production_config.
+    production_image_mesh_grid``): the pixelization over-sampling cut on the uncapped truth S/N,
+    the capped S/N as the source adapt image and, for Delaunay, the Hilbert image-plane mesh grid
+    plus the zeroed circle-edge points. Keyed by the source galaxy's path, so every instance of
+    the fit finds them."""
+    import autolens as al
+    import numpy as np
+
+    preset = PIXELIZED_PRESETS[variant]
+    spec = SPECS[DATASET_TYPE]
+    lp = al.util.over_sample.over_sample_size_via_radial_bins_from(
+        grid=dataset.grid,
+        sub_size_list=list(spec.lp_sub_size_list),
+        radial_list=list(spec.lp_radial_list),
+        centre_list=spec.centres,
+    )
+    dataset = dataset.apply_over_sampling(
+        over_sample_size_lp=lp, over_sample_size_pixelization=PIX_LOW
+    )
+    snr, minimum_percent = source_snr(dataset, data_path)
+    above = np.asarray(snr) > PIX_SNR_CUT
+    pix = al.Array2D(values=np.where(above, PIX_HIGH, PIX_LOW), mask=dataset.mask)
+    dataset = dataset.apply_over_sampling(over_sample_size_lp=lp, over_sample_size_pixelization=pix)
+    adapt_image = al.Array2D(values=np.minimum(np.asarray(snr), ADAPT_SNR_CAP), mask=dataset.mask)
+    key = "('galaxies', 'source')"
+    kwargs = {"galaxy_name_image_dict": {key: adapt_image}}
+    record = {
+        "preset": preset["name"],
+        "adapt_image": (
+            "truth-derived (human decision, autolens_profiling#544): the subtracted S/N of the "
+            "true tracer (every lens-plane galaxy removed), floored at adapt_minimum_percent, "
+            f"capped at S/N {ADAPT_SNR_CAP:g} for the mesh and regularization; it stands in for "
+            "the earlier pipeline stage a real fit would take it from"
+        ),
+        "adapt_minimum_percent": minimum_percent,
+        "adapt_snr_cap": ADAPT_SNR_CAP,
+        "over_sample_size_pixelization_rule": {
+            "source_snr_cut": PIX_SNR_CUT,
+            "sub_size_above": PIX_HIGH,
+            "sub_size_below": PIX_LOW,
+            "pixels_above": int(above.sum()),
+            "pixels_below": int((~above).sum()),
+        },
+    }
+    if variant == "delaunay":
+        image_mesh = al.image_mesh.Hilbert(
+            pixels=preset["hilbert_pixels"],
+            weight_power=preset["hilbert_weight_power"],
+            weight_floor=preset["hilbert_weight_floor"],
+        )
+        mask = dataset.mask
+        grid = image_mesh.image_plane_mesh_grid_from(mask=mask, adapt_data=adapt_image)
+        grid = al.image_mesh.append_with_circle_edge_points(
+            image_plane_mesh_grid=grid,
+            centre=mask.mask_centre,
+            radius=spec.mask_radius + mask.pixel_scale / 2.0,
+            n_points=preset["edge_pixels"],
+        )
+        if int(grid.shape[0]) != delaunay_vertices():
+            raise ValueError(
+                f"the Hilbert mesh grid has {grid.shape[0]} points, the mesh expects "
+                f"{delaunay_vertices()}"
+            )
+        kwargs["galaxy_name_image_plane_mesh_grid_dict"] = {key: grid}
+        record.update(
+            mesh="Delaunay",
+            source_pixels=int(grid.shape[0]),
+            image_mesh={
+                "kind": "Hilbert",
+                "pixels": preset["hilbert_pixels"],
+                "weight_power": preset["hilbert_weight_power"],
+                "weight_floor": preset["hilbert_weight_floor"],
+                "edge_points": preset["edge_pixels"],
+                "zeroed_pixels": preset["edge_pixels"],
+            },
+            regularization={"scheme": "AdaptSplit", "free": True, "priors": ADAPT_SPLIT_PRIORS},
+        )
+    else:
+        side = preset["rect_pixels_yx"]
+        record.update(
+            mesh="RectangularBilinearAdaptImage",
+            source_pixels=side * side,
+            shape=[side, side],
+            mesh_priors=RECT_WEIGHT_PRIORS,
+            regularization={"scheme": "Adapt", "free": True, "priors": "library defaults"},
+        )
+    return dataset, al.AdaptImages(**kwargs), record
+
+
+#: The analysis settings of the profiled pixelized cells (``_production_config.
+#: analysis_settings``, memo "off").
+PIXELIZED_SETTINGS = {"use_border_relocator": True, "nnls_warm_start_memo": False}
+
+
+def build_analysis(variant: str, dataset, data_path: Path, *, use_jax: bool):
+    """``(analysis, record)``: the MGE setup's ``al.AnalysisImaging`` with the library's default
+    ``Settings`` (as N = 15), or a pixelized variant's on the profiling cell's data, adapt images
+    and settings, with no positions likelihood (the cell has none). ``record`` is None for mge."""
+    import autolens as al
+
+    if variant not in PIXELIZED:
+        return al.AnalysisImaging(dataset=dataset, use_jax=use_jax), None
+    dataset, adapt_images, record = pixelized_data(dataset, data_path, variant)
+    # Both memo gates, as the profiling cell sets them (the Settings flag and the env switch).
+    os.environ["AUTOARRAY_NNLS_WARM_START"] = "0"
+    analysis = al.AnalysisImaging(
+        dataset=dataset,
+        adapt_images=adapt_images,
+        settings=al.Settings(**PIXELIZED_SETTINGS),
+        raise_inversion_positions_likelihood_exception=False,
+        use_jax=use_jax,
+    )
+    record["analysis_settings"] = dict(PIXELIZED_SETTINGS)
+    record["positions_likelihood"] = None
+    return analysis, record
+
+
 # --------------------------------------------------------------------------- the search
 
 
-def make_search(af, leg: Leg, *, path_prefix: str, seed: int, pilot_max_calls: int | None):
-    """The leg's search at the N = 15 settings (a pilot caps only its length)."""
+def make_search(
+    af,
+    leg: Leg,
+    *,
+    path_prefix: str,
+    seed: int,
+    pilot_max_calls: int | None,
+    variant: str = VARIANT,
+):
+    """The leg's search at the N = 15 settings (a pilot caps only its length). A pixelized
+    variant caps the vmap width at :data:`PIXELIZED_VMAP_CHUNK` (module docstring, "Memory"):
+    af.NSS ``chunk_size``, Nautilus ``n_batch``."""
     common = dict(
         name=leg.sampler, path_prefix=path_prefix, number_of_cores=leg.number_of_cores, seed=seed
     )
+    chunked = variant in PIXELIZED
     if leg.sampler == "nautilus":
         extra = {} if pilot_max_calls is None else {"n_like_max": pilot_max_calls}
-        return af.Nautilus(**common, n_live=leg.n_live, **NAUTILUS_SETTINGS, **extra)
+        settings = nautilus_settings(variant)
+        return af.Nautilus(**common, n_live=leg.n_live, **settings, **extra)
     if leg.sampler == "nss":
         extra = {} if pilot_max_calls is None else {"termination": PILOT_NSS_TERMINATION}
+        if chunked:
+            extra["chunk_size"] = PIXELIZED_VMAP_CHUNK
         return af.NSS(**common, n_live=leg.n_live, **leg.nss_settings, **extra)
     raise ValueError(f"unknown sampler {leg.sampler!r}")
 
@@ -494,13 +850,13 @@ TIMING_DEFINITIONS = {
 }
 
 
-def results_path(root: Path, leg: Leg, config_name: str, seed: int) -> Path:
+def results_path(root: Path, leg: Leg, config_name: str, seed: int, variant: str = VARIANT) -> Path:
     setup_id, host_class = split_config_name(config_name)
     return (
         Path(root)
         / "results"
         / DATASET_TYPE
-        / VARIANT
+        / variant
         / INSTRUMENT
         / "samplers"
         / MODEL_VARIANT
@@ -512,9 +868,9 @@ def results_path(root: Path, leg: Leg, config_name: str, seed: int) -> Path:
     )
 
 
-def target_id(seed: int) -> str:
+def target_id(seed: int, variant: str = VARIANT) -> str:
     """Shared by every leg of one seed: same dataset, model and seed, any sampler or host."""
-    return f"{INSTRUMENT}/{DATASET_TYPE}_{VARIANT}/seed{seed}"
+    return f"{INSTRUMENT}/{DATASET_TYPE}_{variant}/seed{seed}"
 
 
 def model_id(model) -> str:
@@ -544,11 +900,11 @@ def model_id(model) -> str:
     return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
 
 
-def truths_from(model) -> dict:
+def truths_from(model, variant: str = VARIANT) -> dict:
     """Every free parameter's true value, keyed by its dotted path."""
     from slam._core import posterior_path
 
-    return {posterior_path(n): v for n, v in zip(model.all_names, truth_vector(model))}
+    return {posterior_path(n): v for n, v in zip(model.all_names, truth_vector(model, variant))}
 
 
 def _jsonable(value):
@@ -610,10 +966,11 @@ def diagnostics(af, result, model, analysis) -> dict:
     return out
 
 
-def log_likelihood_at_truth(model, analysis) -> float | None:
-    """The likelihood of the true model, outside the timed fit."""
+def log_likelihood_at_truth(model, analysis, variant: str = VARIANT) -> float | None:
+    """The likelihood of the true model, outside the timed fit (a pixelized variant's
+    hyperparameters at their :data:`REFERENCE_HYPERPARAMETERS`)."""
     try:
-        instance = model.instance_from_vector(vector=truth_vector(model))
+        instance = model.instance_from_vector(vector=truth_vector(model, variant))
         return _float(analysis.log_likelihood_function(instance=instance))
     except Exception as exc:  # never costs the row
         print(f"  log_likelihood_at_truth failed: {type(exc).__name__}: {exc}")
@@ -789,8 +1146,8 @@ def finish_resumed_timing(row: dict) -> None:
 # --------------------------------------------------------------------------- the CLI
 
 
-def parse_args(argv, sampler):
-    legs = [name for name, leg in LEGS.items() if leg.sampler == sampler]
+def parse_args(argv, sampler, variant: str = VARIANT):
+    legs = [name for name in VARIANT_LEGS[variant] if LEGS[name].sampler == sampler]
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--leg", required=True, choices=legs, help="the run, from LEGS")
     parser.add_argument("--seed", type=int, default=SEED, help="sampler seed (N = 15: 1)")
@@ -861,8 +1218,37 @@ def set_environment(backend: str, cores: int) -> dict:
     return env
 
 
-def run_search(argv=None, *, sampler: str) -> int:
-    args = parse_args(argv, sampler)
+#: The row's model description per variant.
+MODEL_DESCRIPTIONS = {
+    "mge": (
+        "build_model_realistic: the parameters of autolens_profiling galaxy_group.build_model('multi_galaxy_hard', 'mge') (3423ed02), "
+        "3 x (MGE 20 linear Gaussians + PowerLaw), ExternalShear, 2 x MGE 20 Gaussians; "
+        "40 free parameters; library-default priors except sigma 0.1 Gaussian lens centres "
+        "(human decision 2026-12-02)"
+    ),
+    "delaunay": (
+        "build_model_realistic('delaunay'): the parameters of autolens_profiling "
+        "galaxy_group.build_model('multi_galaxy_hard', 'delaunay') (#548), 3 x (MGE 20 linear "
+        "Gaussians + PowerLaw), ExternalShear, one source at z = 1.0 with Delaunay 1250 + 30 "
+        "zeroed edge vertices and free AdaptSplit; 35 free parameters; library-default priors "
+        "except sigma 0.1 Gaussian lens centres (human decision 2026-12-02), production "
+        "AdaptSplit priors (autolens_profiling#544)"
+    ),
+    "rectangular": (
+        "build_model_realistic('rectangular'): the parameters of autolens_profiling "
+        "galaxy_group.build_model('multi_galaxy_hard', 'rectangular') (#548), 3 x (MGE 20 "
+        "linear Gaussians + PowerLaw), ExternalShear, one source at z = 1.0 with "
+        "RectangularBilinearAdaptImage 35 x 35 (free weight power and floor) and free Adapt; "
+        "37 free parameters; library-default priors except sigma 0.1 Gaussian lens centres "
+        "(human decision 2026-12-02), production mesh-weight priors (autolens_profiling#544)"
+    ),
+}
+
+
+def run_search(argv=None, *, sampler: str, variant: str = VARIANT) -> int:
+    if variant not in VARIANTS:
+        raise ValueError(f"unknown variant {variant!r} ({VARIANTS})")
+    args = parse_args(argv, sampler, variant)
     leg, config_name = resolve_leg(args)
     fields = parse_config_name(config_name)
     env = set_environment(fields.backend, leg.number_of_cores)
@@ -881,25 +1267,31 @@ def run_search(argv=None, *, sampler: str) -> int:
     pilot = args.pilot_max_calls is not None
     setup_id, host_class = split_config_name(config_name)
     results_root = ROOT / "output" / "autolens" / "pilot" if pilot else ROOT
-    row_path = results_path(results_root, leg, config_name, args.seed)
+    row_path = results_path(results_root, leg, config_name, args.seed, variant)
     run_segment = f"{leg.directory}/{setup_id}/seed_{args.seed}"
-    path_prefix = f"autolens/samplers/{DATASET_TYPE}/{VARIANT}/{INSTRUMENT}/{run_segment}"
+    path_prefix = f"autolens/samplers/{DATASET_TYPE}/{variant}/{INSTRUMENT}/{run_segment}"
     if pilot:
-        path_prefix = f"autolens/pilot/samplers/{DATASET_TYPE}/{VARIANT}/{INSTRUMENT}/{run_segment}"
+        path_prefix = f"autolens/pilot/samplers/{DATASET_TYPE}/{variant}/{INSTRUMENT}/{run_segment}"
     output_dir = ROOT / "output" / path_prefix
 
     dataset, data_path = load_masked(ROOT)
-    model = build_model_realistic()
-    if model.prior_count != FREE_PARAMETERS:
-        raise ValueError(f"expected {FREE_PARAMETERS} free parameters, got {model.prior_count}")
+    model = build_model_realistic(variant)
+    expected = FREE_PARAMETERS_BY_VARIANT[variant]
+    if model.prior_count != expected:
+        raise ValueError(f"expected {expected} free parameters, got {model.prior_count}")
     use_jax = fields.backend != "numba_cpu"
-    analysis = al.AnalysisImaging(dataset=dataset, use_jax=use_jax)
+    analysis, pixelized_record = build_analysis(variant, dataset, data_path, use_jax=use_jax)
     search = make_search(
-        af, leg, path_prefix=path_prefix, seed=args.seed, pilot_max_calls=args.pilot_max_calls
+        af,
+        leg,
+        path_prefix=path_prefix,
+        seed=args.seed,
+        pilot_max_calls=args.pilot_max_calls,
+        variant=variant,
     )
     print(
         f"  {sampler} / {leg.name}: config {config_name}, n_live {leg.n_live}, "
-        f"settings {leg.nss_settings if sampler == 'nss' else NAUTILUS_SETTINGS}, cores {leg.number_of_cores}, use_jax {use_jax}, free parameters {model.prior_count}, "
+        f"settings {leg.nss_settings if sampler == 'nss' else nautilus_settings(variant)}, cores {leg.number_of_cores}, use_jax {use_jax}, free parameters {model.prior_count}, "
         f"pilot {args.pilot_max_calls}"
     )
     if args.validate_only:
@@ -925,21 +1317,16 @@ def run_search(argv=None, *, sampler: str) -> int:
     revisions, revisions_note = library_revisions_or_note(ROOT)
     row = {
         "schema_version": 2,
-        "target": target_id(args.seed),
+        "target": target_id(args.seed, variant),
         "dataset_class": DATASET_TYPE,
         "instrument": INSTRUMENT,
-        "variant": VARIANT,
-        "likelihood": {"dataset_type": DATASET_TYPE, "variant": VARIANT},
+        "variant": variant,
+        "likelihood": {"dataset_type": DATASET_TYPE, "variant": variant},
         "model_variant": MODEL_VARIANT,
         "dataset_id": dataset_id(data_path),
         "dataset_id_basis": "sha256 of data.fits, noise_map.fits and psf.fits bytes, in order",
         "model": model_id(model),
-        "model_description": (
-            "build_model_realistic: the parameters of autolens_profiling galaxy_group.build_model('multi_galaxy_hard', 'mge') (3423ed02), "
-            "3 x (MGE 20 linear Gaussians + PowerLaw), ExternalShear, 2 x MGE 20 Gaussians; "
-            "40 free parameters; library-default priors except sigma 0.1 Gaussian lens centres "
-            "(human decision 2026-12-02)"
-        ),
+        "model_description": MODEL_DESCRIPTIONS[variant],
         "free_parameters": model.prior_count,
         "prior_policy": PRIOR_POLICY,
         "pipeline": "search",
@@ -947,7 +1334,7 @@ def run_search(argv=None, *, sampler: str) -> int:
         "leg": leg.name,
         "search_settings": search_settings(search, sampler),
         "n_live": leg.n_live,
-        "n_batch": NAUTILUS_SETTINGS["n_batch"] if sampler == "nautilus" else None,
+        "n_batch": nautilus_settings(variant)["n_batch"] if sampler == "nautilus" else None,
         "settings_source": (
             "Science/development/galilean_ns galilean_ns_mge.py and hpc/batch_gpu/"
             "submit_mge_{nautilus,a100} (the N = 15 comparison, 2026-12-02)"
@@ -957,7 +1344,11 @@ def run_search(argv=None, *, sampler: str) -> int:
         "inversion": fields.inversion,
         "precision": fields.precision,
         "use_jax": use_jax,
-        "analysis_settings": "library default al.Settings (as the N = 15 build_analysis)",
+        "analysis_settings": (
+            "library default al.Settings (as the N = 15 build_analysis)"
+            if pixelized_record is None
+            else PIXELIZED_SETTINGS
+        ),
         "cores": leg.number_of_cores,
         "environment_exports": env,
         "seed": args.seed,
@@ -1001,6 +1392,19 @@ def run_search(argv=None, *, sampler: str) -> int:
             "num_mcmc_steps varied from the baseline leg a100_nss_live500; every other "
             "setting the baseline's"
         )
+    if pixelized_record is not None:
+        row["pixelization"] = pixelized_record
+        row["truth_note"] = (
+            "The hyperparameters have no truth: truths and log_likelihood_at_truth take them at "
+            "the profiled cell's iid draw 0 (REFERENCE_HYPERPARAMETERS), with the true lenses and "
+            "shear. max_log_likelihood may exceed log_likelihood_at_truth by optimising the "
+            "hyperparameters; judge the mode on the lens parameters."
+        )
+    if leg.name in {ref.name for ref in PIXELIZED_REFERENCE_LEGS.values()}:
+        row["logz_reference"] = (
+            "af.NSS log Z reference leg (autolens_profiling#544): n_live 250, num_delete 125, "
+            "num_mcmc_steps = d, the N = 40 scan's leg H at this variant's dimension"
+        )
     if pilot:
         row["status_note"] = "PILOT: capped run, never a result (written under output/)"
     if earlier is not None:
@@ -1026,8 +1430,8 @@ def run_search(argv=None, *, sampler: str) -> int:
     row.update(completed=True, status="complete")
     try:
         row.update(diagnostics(af, result, model, analysis))
-        row["truths"] = truths_from(model)
-        row["log_likelihood_at_truth"] = log_likelihood_at_truth(model, analysis)
+        row["truths"] = truths_from(model, variant)
+        row["log_likelihood_at_truth"] = log_likelihood_at_truth(model, analysis, variant)
     except Exception as exc:  # the fit completed; a diagnostics failure never costs the row
         row["status"] = f"complete; diagnostics failed: {type(exc).__name__}: {exc}"
     if earlier is not None:

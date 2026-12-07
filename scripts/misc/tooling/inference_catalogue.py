@@ -35,6 +35,9 @@ REFERENCE_SETUPS = (
     ("weak", "isothermal", "simple", "Simple weak lensing, isothermal"),
     # autolens_profiling#540 phase 3: the N = 40 cell as a single-search sampler setup.
     ("multi_galaxy_hard", "mge", "hst", "HST MGE multi-galaxy hard (N=40) search"),
+    # autolens_profiling#544 phase 2: the pixelized pair on the same dataset.
+    ("multi_galaxy_hard", "delaunay", "hst", "HST Delaunay multi-galaxy hard (N=35) search"),
+    ("multi_galaxy_hard", "rectangular", "hst", "HST rectangular multi-galaxy hard (N=37) search"),
 )
 #: ``dataset_type`` -> the dataset class its records carry (``Family.data_class``: the
 #: ``dataset/<class>/`` directory), where the two differ. A setup's ``dataset_family`` is

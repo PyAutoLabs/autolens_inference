@@ -1,0 +1,78 @@
+#!/bin/bash -l
+#
+# multi_galaxy_hard pixelized gradient probe (autolens_profiling#544, phase 2), one A100: the
+# small-step finite-difference check (rel steps 1e-8 .. 1e-6, central differences, per parameter
+# and along seeded random and per-parameter einstein_radius / slope / shear directions) of
+# jax.grad on the Delaunay and rectangular sampler likelihoods at a truth-centred point
+# (scripts/multi_galaxy_hard/probes/gradient_fd.py). Its result decides whether GalileanNS is
+# booked on these cells; nothing GalileanNS is submitted with it. Output: output/probes/
+# multi_galaxy_hard/gradient_fd_<variant>_hpc_a100_jax_gpu_dense_fp64.json (hpc/sync pull).
+#
+# Submit first; the Nautilus array waits on it (afterany), keeping this task at <= 3 A100s:
+#
+#   sbatch --no-requeue --export=ALL,AP_ROOT=<worktree> submit_multi_galaxy_hard_pixelized_grad_probe_jax_gpu_dense
+#
+# Basis: per variant one value_and_grad compile and call (the profiling gradient legs: A100
+# gradient / forward 1.66 Delaunay, 1.70 rectangular) plus ~(d + 14 directions) x 5 steps x 2
+# forward calls at the 53 / 41 ms single-jit medians, ~25 s; compiles dominate, a few minutes
+# each. Offered: 900 s for both variants, 4x headroom under --time 1 h.
+#
+# WALL-BASIS: one row per cell this submit runs. See ../../scripts/misc/wall/README.md.
+#   cell: multi_galaxy_hard/probes/gradient_fd  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 900  headroom: 4
+#
+#SBATCH -J mghpix_grad_probe
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64gb
+#SBATCH --time=1:00:00
+#SBATCH -o output/output.%j.out
+#SBATCH -e error/error.%j.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=james.w.nightingale@durham.ac.uk
+
+export AP_ROOT=${AP_ROOT:-/mnt/ral/jnightin/inference/autolens_inference}
+
+# The release pin: exported BEFORE activate.sh, which reads PYAUTO_LIB_BASE.
+export PYAUTO_LIB_BASE=/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1
+export PYAUTO_RELEASE_PIN=2026.12.1.1
+source $AP_ROOT/activate.sh
+
+for repo in PyAutoNerves PyAutoFit PyAutoArray PyAutoGalaxy PyAutoLens; do
+    tag=$(git -C "$PYAUTO_LIB_BASE/$repo" describe --tags --exact-match HEAD 2>/dev/null || echo none)
+    if [ "$tag" != "$PYAUTO_RELEASE_PIN" ]; then
+        echo "ERROR: $PYAUTO_LIB_BASE/$repo is at $tag, not $PYAUTO_RELEASE_PIN. Refusing to run." >&2
+        exit 5
+    fi
+done
+
+# JAX_PLATFORMS and JAX_ENABLE_X64 are exported EXPLICITLY, never inherited: without the
+# first, this job can silently fall back to CPU and report a "GPU" wall clock that is
+# nothing of the kind; without the second, an fp64 config runs in fp32.
+export JAX_PLATFORM_NAME=cuda
+export JAX_PLATFORMS=cuda,cpu
+export XLA_PYTHON_CLIENT_PREALLOCATE=false
+export JAX_ENABLE_X64=True
+
+# NPROC throttles JAX's CPU thread pool. Unset, this job takes the whole node.
+export NPROC=$SLURM_CPUS_PER_TASK
+
+# Proof of what the job actually got.
+nvidia-smi
+
+echo "=========================================="
+date
+hostname
+echo "Cell:       multi_galaxy_hard/probes/gradient_fd (delaunay, rectangular)"
+echo "Config:     hpc_a100_jax_gpu_dense_fp64"
+echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
+echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
+
+cd $AP_ROOT
+
+python3 scripts/multi_galaxy_hard/probes/gradient_fd.py --config-name hpc_a100_jax_gpu_dense_fp64
+
+echo "Finished."
+date
