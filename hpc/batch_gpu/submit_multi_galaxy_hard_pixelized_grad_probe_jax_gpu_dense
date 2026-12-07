@@ -8,6 +8,11 @@
 # booked on these cells; nothing GalileanNS is submitted with it. Output: output/probes/
 # multi_galaxy_hard/gradient_fd_<variant>_hpc_a100_jax_gpu_dense_fp64.json (hpc/sync pull).
 #
+# PROBE_VARIANT (optional, e.g. rectangular_rtu) probes that one variant instead of the default
+# delaunay + rectangular:
+#
+#   sbatch --no-requeue --export=ALL,AP_ROOT=<worktree>,PROBE_VARIANT=rectangular_rtu submit_multi_galaxy_hard_pixelized_grad_probe_jax_gpu_dense
+#
 # Submit first; the Nautilus array waits on it (afterany), keeping this task at <= 3 A100s:
 #
 #   sbatch --no-requeue --export=ALL,AP_ROOT=<worktree> submit_multi_galaxy_hard_pixelized_grad_probe_jax_gpu_dense
@@ -65,14 +70,15 @@ nvidia-smi
 echo "=========================================="
 date
 hostname
-echo "Cell:       multi_galaxy_hard/probes/gradient_fd (delaunay, rectangular)"
+echo "Cell:       multi_galaxy_hard/probes/gradient_fd (${PROBE_VARIANT:-delaunay, rectangular})"
 echo "Config:     hpc_a100_jax_gpu_dense_fp64"
 echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
 echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
 
 cd $AP_ROOT
 
-python3 scripts/multi_galaxy_hard/probes/gradient_fd.py --config-name hpc_a100_jax_gpu_dense_fp64
+python3 scripts/multi_galaxy_hard/probes/gradient_fd.py --config-name hpc_a100_jax_gpu_dense_fp64 \
+    ${PROBE_VARIANT:+--variant "$PROBE_VARIANT"}
 
 echo "Finished."
 date

@@ -227,6 +227,54 @@ def test_the_meshes_are_the_profiled_presets():
     assert tuple(rectangular.mesh.shape) == (35, 35)
 
 
+# ---------------------------------------------------------------------------
+# rectangular_rtu: the rectangular setup with the smooth kernel-CDF mesh (human 2026-12-07)
+# ---------------------------------------------------------------------------
+
+
+def test_rectangular_rtu_is_the_rectangular_model_with_only_the_mesh_class_swapped():
+    al = pytest.importorskip("autolens")
+    rect, rtu = _model("rectangular"), _model("rectangular_rtu")
+    assert rtu.prior_count == mgh.FREE_PARAMETERS_BY_VARIANT["rectangular_rtu"] == 37
+    assert rect.prior_count == rtu.prior_count
+
+    def describe(prior):
+        return (type(prior).__name__,) + tuple(
+            getattr(prior, f, None) for f in ("mean", "sigma", "lower_limit", "upper_limit")
+        )
+
+    assert {k: describe(v) for k, v in _priors(rect).items()} == {
+        k: describe(v) for k, v in _priors(rtu).items()
+    }
+    mesh = mgh.pixelization_model("rectangular_rtu").mesh
+    assert mesh.cls is al.mesh.RectangularRTUAdaptImage
+    assert tuple(mesh.shape) == (35, 35)
+    # The kernel stays at its defaults and is not free.
+    assert mesh.bandwidth is None and mesh.n_knots is None
+    assert mgh.model_id(rtu) != mgh.model_id(rect)
+
+
+def test_rectangular_rtu_takes_the_rectangular_draw_0_and_has_no_sampler_legs():
+    assert (
+        mgh.REFERENCE_HYPERPARAMETERS["rectangular_rtu"]
+        == (mgh.REFERENCE_HYPERPARAMETERS["rectangular"])
+    )
+    assert mgh.VARIANT_LEGS["rectangular_rtu"] == ()
+    assert "rectangular_rtu" not in mgh.PIXELIZED_REFERENCE_LEGS
+    assert mgh.PIXELIZED == mgh.SAMPLED_PIXELIZED + ("rectangular_rtu",)
+    with pytest.raises(SystemExit):
+        mgh.parse_args(["--leg", "a100_nss_live500"], "nss", "rectangular_rtu")
+    assert not (ROOT / "scripts/multi_galaxy_hard/rectangular_rtu").exists()
+
+
+def test_the_probe_accepts_rectangular_rtu_and_defaults_to_the_sampled_pair():
+    text = (ROOT / "scripts/multi_galaxy_hard/probes/gradient_fd.py").read_text()
+    assert "choices=mgh.PIXELIZED" in text
+    assert "args.variant or list(mgh.SAMPLED_PIXELIZED)" in text
+    submit = (SUBMITS / "submit_multi_galaxy_hard_pixelized_grad_probe_jax_gpu_dense").read_text()
+    assert '${PROBE_VARIANT:+--variant "$PROBE_VARIANT"}' in submit
+
+
 @pytest.mark.parametrize("variant", PIXELIZED)
 def test_the_hyperparameter_truth_is_the_profiled_draw_0(variant):
     model = _model(variant)

@@ -106,7 +106,13 @@ presets build it (:data:`PIXELIZED_PRESETS`, mirrored from ``_production_config`
   (inner / outer coefficient LogUniform(1e-6, 1e6), signal scale Uniform(0, 1)): 30 + 2 + 3 = 35;
 - ``rectangular``: ``hst_rect_adapt_standard_multi_galaxy_hard``,
   ``RectangularBilinearAdaptImage`` 35 x 35 with free weight power Uniform(0, 10) and floor
-  LogUniform(1e-5, 1), free ``Adapt`` (library-default priors): 30 + 2 + 5 = 37.
+  LogUniform(1e-5, 1), free ``Adapt`` (library-default priors): 30 + 2 + 5 = 37;
+- ``rectangular_rtu`` (probe-first, human 2026-12-07): ``rectangular`` with the mesh swapped for
+  ``RectangularRTUAdaptImage`` (kernel-CDF adaptive grid, Enzi et al.; ``bandwidth`` and
+  ``n_knots`` at the kernel defaults, not free), everything else identical: N = 37. The small-step
+  gradient probe found ``RectangularBilinearAdaptImage`` not smooth (its rank-CDF sort); PyAutoArray
+  documents the RTU mesh as C-infinity with correct mass and shear gradients, the mesh for GPU
+  gradient samplers. It has no sampler legs here: its gradient sampler run is routed separately.
 
 **The adapt image is derived from the truth** (human decision on #544): the lens-subtracted S/N
 of the true tracer (every lens-plane galaxy removed, floored at ``adapt_minimum_percent``), which
@@ -167,13 +173,17 @@ from _inference_cli import parse_config_name, row_stem, split_config_name  # noq
 DATASET_TYPE = "multi_galaxy_hard"
 VARIANT = "mge"
 #: The likelihood variants: the N = 40 MGE setup and its pixelized pair (autolens_profiling#544).
-VARIANTS = ("mge", "delaunay", "rectangular")
-PIXELIZED = ("delaunay", "rectangular")
+VARIANTS = ("mge", "delaunay", "rectangular", "rectangular_rtu")
+#: The pixelized variants with Nautilus / af.NSS legs, and those built for the gradient probe
+#: (and a separately routed gradient sampler) only.
+SAMPLED_PIXELIZED = ("delaunay", "rectangular")
+PROBE_ONLY_PIXELIZED = ("rectangular_rtu",)
+PIXELIZED = SAMPLED_PIXELIZED + PROBE_ONLY_PIXELIZED
 INSTRUMENT = "hst"
 MODEL_VARIANT = "default"
 FREE_PARAMETERS = 40
 #: Free parameters per variant (the profiled cells' prior counts).
-FREE_PARAMETERS_BY_VARIANT = {"mge": 40, "delaunay": 35, "rectangular": 37}
+FREE_PARAMETERS_BY_VARIANT = {"mge": 40, "delaunay": 35, "rectangular": 37, "rectangular_rtu": 37}
 #: The N = 15 runs' seed (``galilean_ns_mge.py --seed 1`` in both submits).
 SEED = 1
 SAMPLERS = ("nautilus", "nss")
@@ -268,7 +278,8 @@ NSS_SCAN_LEGS = tuple(_nss_scan_leg(*settings) for settings in NSS_SCAN)
 #: scan's leg H (n_live 250, num_delete 125) with ``num_mcmc_steps = d``, the variant's free
 #: parameter count, so a new point is decorrelated as H's was at d = 40.
 PIXELIZED_REFERENCE_LEGS = {
-    variant: _nss_scan_leg(250, 125, FREE_PARAMETERS_BY_VARIANT[variant]) for variant in PIXELIZED
+    variant: _nss_scan_leg(250, 125, FREE_PARAMETERS_BY_VARIANT[variant])
+    for variant in SAMPLED_PIXELIZED
 }
 
 
@@ -317,8 +328,9 @@ VARIANT_LEGS = {
     ),
     **{
         variant: (*PIXELIZED_BASE_LEGS, PIXELIZED_REFERENCE_LEGS[variant].name)
-        for variant in PIXELIZED
+        for variant in SAMPLED_PIXELIZED
     },
+    **{variant: () for variant in PROBE_ONLY_PIXELIZED},
 }
 
 #: The vmap width of a pixelized likelihood on the A100: af.NSS ``chunk_size`` and Nautilus's
@@ -372,6 +384,14 @@ PIXELIZED_PRESETS = {
         "rect_pixels_yx": 35,
         "regularization": "Adapt",
     },
+    # The rectangular preset with the smooth kernel-CDF mesh (human 2026-12-07); not a
+    # profiled cell, so no profiling draw of its own.
+    "rectangular_rtu": {
+        "name": "hst_rect_adapt_standard_multi_galaxy_hard (mesh RectangularRTUAdaptImage)",
+        "mesh": "RectangularRTUAdaptImage",
+        "rect_pixels_yx": 35,
+        "regularization": "Adapt",
+    },
 }
 #: The source adapt image's S/N cap (mesh and regularization) and the pixelization over-sampling
 #: cut on the uncapped map: sub-size 4 above S/N 3, else 2 (``HST_SOURCE_PIX_2`` /
@@ -408,6 +428,8 @@ REFERENCE_HYPERPARAMETERS = {
         "galaxies.source.pixelization.regularization.signal_scale": 0.57895140472886,
     },
 }
+#: ``rectangular_rtu`` takes the rectangular cell's draw 0 (same free hyperparameters).
+REFERENCE_HYPERPARAMETERS["rectangular_rtu"] = dict(REFERENCE_HYPERPARAMETERS["rectangular"])
 
 
 def _prior(af, kind: str, lower: float, upper: float):
@@ -436,9 +458,10 @@ def pixelization_model(variant: str):
         regularization = af.Model(al.reg.AdaptSplit)
         for name, (kind, lower, upper) in ADAPT_SPLIT_PRIORS.items():
             setattr(regularization, name, _prior(af, kind, lower, upper))
-    elif variant == "rectangular":
+    elif variant in ("rectangular", "rectangular_rtu"):
         side = preset["rect_pixels_yx"]
-        mesh = af.Model(al.mesh.RectangularBilinearAdaptImage, shape=(side, side))
+        # RTU: bandwidth / n_knots stay at the kernel defaults (None), not free.
+        mesh = af.Model(getattr(al.mesh, preset["mesh"]), shape=(side, side))
         for name, (kind, lower, upper) in RECT_WEIGHT_PRIORS.items():
             setattr(mesh, name, _prior(af, kind, lower, upper))
         regularization = af.Model(al.reg.Adapt)
@@ -731,12 +754,19 @@ def pixelized_data(dataset, data_path: Path, variant: str):
     else:
         side = preset["rect_pixels_yx"]
         record.update(
-            mesh="RectangularBilinearAdaptImage",
+            mesh=preset["mesh"],
             source_pixels=side * side,
             shape=[side, side],
             mesh_priors=RECT_WEIGHT_PRIORS,
             regularization={"scheme": "Adapt", "free": True, "priors": "library defaults"},
         )
+        if variant == "rectangular_rtu":
+            record["mesh_kernel"] = {
+                "bandwidth": None,
+                "n_knots": None,
+                "free": False,
+                "note": "RectangularRTUAdaptImage kernel-CDF defaults (None: the library's own)",
+            }
     return dataset, al.AdaptImages(**kwargs), record
 
 
@@ -1241,6 +1271,12 @@ MODEL_DESCRIPTIONS = {
         "RectangularBilinearAdaptImage 35 x 35 (free weight power and floor) and free Adapt; "
         "37 free parameters; library-default priors except sigma 0.1 Gaussian lens centres "
         "(human decision 2026-12-02), production mesh-weight priors (autolens_profiling#544)"
+    ),
+    "rectangular_rtu": (
+        "build_model_realistic('rectangular_rtu'): the 'rectangular' model with the mesh "
+        "RectangularRTUAdaptImage 35 x 35 (free weight power and floor; kernel bandwidth and "
+        "n_knots at their defaults, not free) and free Adapt; 37 free parameters "
+        "(autolens_profiling#544, human 2026-12-07)"
     ),
 }
 

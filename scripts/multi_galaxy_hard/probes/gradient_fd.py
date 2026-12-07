@@ -33,7 +33,8 @@ harness shifts its prior medians, so no coordinate sits on a symmetric special p
 The JSON goes to ``output/probes/multi_galaxy_hard/gradient_fd_<variant>_<config>.json`` (gitignored,
 pulled by ``hpc/sync pull``); its verdict is read by the next session, not exported as a row.
 
-    python3 scripts/multi_galaxy_hard/probes/gradient_fd.py                # both variants (A100)
+    python3 scripts/multi_galaxy_hard/probes/gradient_fd.py                # delaunay + rectangular (A100)
+    python3 scripts/multi_galaxy_hard/probes/gradient_fd.py --variant rectangular_rtu   # the smooth mesh
     python3 scripts/multi_galaxy_hard/probes/gradient_fd.py --variant rectangular --validate-only
 
 Never run the gradient on the laptop: a dense pixelized value_and_grad peaked at 17 GB there.
@@ -55,6 +56,8 @@ from searches import _multi_galaxy_hard as mgh  # noqa: E402
 
 #: The step sweep (relative to ``max(|x_i|, 0.1)``), 1e-8 .. 1e-6, as the certified harness.
 REL_STEPS = (1e-8, 3e-8, 1e-7, 3e-7, 1e-6)
+#: Steady-state timing: repeats of each compiled call after the first (compile) call.
+TIMING_REPEATS = 5
 ABS_FLOOR = 0.1
 N_RANDOM_DIRECTIONS = 4
 SEED = 42
@@ -138,6 +141,22 @@ def probe(variant: str, *, validate_only: bool) -> dict:
     start = time.perf_counter()
     f0 = float(f(x))
     out["forward_first_s"] = time.perf_counter() - start
+    # Steady-state per-call times (compiled; median of TIMING_REPEATS).
+    vg_times, f_times = [], []
+    for _ in range(TIMING_REPEATS):
+        start = time.perf_counter()
+        jax.block_until_ready(value_and_grad(x))
+        vg_times.append(time.perf_counter() - start)
+        start = time.perf_counter()
+        jax.block_until_ready(f(x))
+        f_times.append(time.perf_counter() - start)
+    out["value_and_grad_per_call_s"] = float(np.median(vg_times))
+    out["forward_per_call_s"] = float(np.median(f_times))
+    out["per_call_basis"] = f"median of {TIMING_REPEATS} compiled calls at the probe point"
+    print(
+        f"  per call: forward {out['forward_per_call_s'] * 1e3:.1f} ms, value_and_grad "
+        f"{out['value_and_grad_per_call_s'] * 1e3:.1f} ms"
+    )
     out["log_likelihood"] = value
     out["log_likelihood_forward"] = f0
     out["gradient_finite"] = bool(np.all(np.isfinite(grad)))
@@ -222,7 +241,7 @@ def main(argv=None) -> int:
 
     folder = ROOT / "output" / "probes" / "multi_galaxy_hard"
     folder.mkdir(parents=True, exist_ok=True)
-    for variant in args.variant or list(mgh.PIXELIZED):
+    for variant in args.variant or list(mgh.SAMPLED_PIXELIZED):
         result = probe(variant, validate_only=args.validate_only)
         result.update(
             config_name=args.config_name,
