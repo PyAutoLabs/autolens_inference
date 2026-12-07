@@ -1,0 +1,454 @@
+{
+  "analysis_settings": "library default al.Settings (as the N = 15 build_analysis)",
+  "backend": "jax_gpu",
+  "completed": true,
+  "config_name": "hpc_a100_jax_gpu_dense_fp64",
+  "cores": 1,
+  "dataset_class": "multi_galaxy_hard",
+  "dataset_id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+  "dataset_id_basis": "sha256 of data.fits, noise_map.fits and psf.fits bytes, in order",
+  "device": {
+    "backend": "gpu",
+    "cpu_count": 124,
+    "device": "cuda:0",
+    "nvidia_smi": "NVIDIA A100 80GB PCIe, 435 MiB, 81920 MiB",
+    "omp_num_threads": null,
+    "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+  },
+  "environment": {
+    "cache": "unknown",
+    "cache_reason": "Not independently measured; operator did not declare state",
+    "compilation": "cold",
+    "hardware_id": "ral-a100-1gpu-4cpu"
+  },
+  "environment_exports": {
+    "JAX_ENABLE_X64": "True",
+    "JAX_PLATFORMS": "cuda,cpu",
+    "NPROC": "1",
+    "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+  },
+  "experiment_protocol": "multi-galaxy-hard-single-search-v1",
+  "free_parameters": 40,
+  "host": "euclid-ral-gpu-1",
+  "initialization": {
+    "mode": "cold",
+    "recipe": "Draw from the model's priors; no earlier run's information",
+    "sources": []
+  },
+  "initialization_s": null,
+  "initialization_s_reason": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+  "instrument": "hst",
+  "inversion": "dense",
+  "leg": "a100_nss_live500_del250_mcmc5",
+  "library_revisions": {
+    "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+    "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+    "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+    "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+    "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+  },
+  "likelihood": {
+    "dataset_type": "multi_galaxy_hard",
+    "variant": "mge"
+  },
+  "likelihood_evals": 1416300,
+  "log_evidence": 26097.934140275254,
+  "log_evidence_err": 0.9226862549844649,
+  "log_likelihood_at_truth": 26338.153077599352,
+  "max_likelihood_parameters": {
+    "fields.shear.gamma_1": 0.039999242325595485,
+    "fields.shear.gamma_2": -0.02993462105691695,
+    "galaxies.lens_0.bulge.profile_list.0.centre_0": 0.5997320089144071,
+    "galaxies.lens_0.bulge.profile_list.0.centre_1": 0.3999614882572214,
+    "galaxies.lens_0.bulge.profile_list.0.ell_comps_0": 0.11012161985642431,
+    "galaxies.lens_0.bulge.profile_list.0.ell_comps_1": -0.0006749257368681059,
+    "galaxies.lens_0.mass.centre_0": 0.5980265694456836,
+    "galaxies.lens_0.mass.centre_1": 0.39907030945336974,
+    "galaxies.lens_0.mass.einstein_radius": 1.0013929246734115,
+    "galaxies.lens_0.mass.ell_comps_0": 0.07966101789207372,
+    "galaxies.lens_0.mass.ell_comps_1": 0.00018675538413231323,
+    "galaxies.lens_0.mass.slope": 2.098996850652576,
+    "galaxies.lens_1.bulge.profile_list.0.centre_0": -0.6997484634008238,
+    "galaxies.lens_1.bulge.profile_list.0.centre_1": -0.2996596448904111,
+    "galaxies.lens_1.bulge.profile_list.0.ell_comps_0": -0.1503466838250329,
+    "galaxies.lens_1.bulge.profile_list.0.ell_comps_1": -0.08856971368094559,
+    "galaxies.lens_1.mass.centre_0": -0.7014117661873022,
+    "galaxies.lens_1.mass.centre_1": -0.30171842635973495,
+    "galaxies.lens_1.mass.einstein_radius": 0.6993986643109495,
+    "galaxies.lens_1.mass.ell_comps_0": -0.09685466889864298,
+    "galaxies.lens_1.mass.ell_comps_1": -0.0579666965604291,
+    "galaxies.lens_1.mass.slope": 1.954149950984769,
+    "galaxies.lens_2.bulge.profile_list.0.centre_0": 0.19978203196872332,
+    "galaxies.lens_2.bulge.profile_list.0.centre_1": -1.1000220204650144,
+    "galaxies.lens_2.bulge.profile_list.0.ell_comps_0": 0.026714042955475997,
+    "galaxies.lens_2.bulge.profile_list.0.ell_comps_1": 0.07651047869370318,
+    "galaxies.lens_2.mass.centre_0": 0.1986991802081551,
+    "galaxies.lens_2.mass.centre_1": -1.1008882634644246,
+    "galaxies.lens_2.mass.einstein_radius": 0.4997641029616587,
+    "galaxies.lens_2.mass.ell_comps_0": 0.0193358197077731,
+    "galaxies.lens_2.mass.ell_comps_1": 0.05161610241182591,
+    "galaxies.lens_2.mass.slope": 1.9968337486290153,
+    "galaxies.source_0.bulge.profile_list.0.centre_0": -0.1980413257888209,
+    "galaxies.source_0.bulge.profile_list.0.centre_1": -0.4505198202835706,
+    "galaxies.source_0.bulge.profile_list.0.ell_comps_0": -0.18083167964086197,
+    "galaxies.source_0.bulge.profile_list.0.ell_comps_1": 0.10885473557132791,
+    "galaxies.source_1.bulge.profile_list.0.centre_0": 0.05124135509841213,
+    "galaxies.source_1.bulge.profile_list.0.centre_1": -0.00013830811246957924,
+    "galaxies.source_1.bulge.profile_list.0.ell_comps_0": 0.09587664750384073,
+    "galaxies.source_1.bulge.profile_list.0.ell_comps_1": -0.053982297772501874
+  },
+  "max_log_likelihood": 26346.68554015902,
+  "measured_at": "2026-12-03T21:34:03.028951Z",
+  "model": "sha256:6b3637473edd96fc7ee243c14145bf3dff986e9a211fc679d04738cab36893d9",
+  "model_description": "build_model_realistic: the parameters of autolens_profiling galaxy_group.build_model('multi_galaxy_hard', 'mge') (3423ed02), 3 x (MGE 20 linear Gaussians + PowerLaw), ExternalShear, 2 x MGE 20 Gaussians; 40 free parameters; library-default priors except sigma 0.1 Gaussian lens centres (human decision 2026-12-02)",
+  "model_variant": "default",
+  "n_batch": null,
+  "n_live": 500,
+  "output_path": "output/autolens/samplers/multi_galaxy_hard/mge/hst/nss_live500_del250_mcmc5/jax_gpu_dense_fp64/seed_1",
+  "pilot": false,
+  "pilot_max_calls": null,
+  "pipeline": "search",
+  "posterior": {
+    "galaxies.lens_0.bulge.profile_list.0.centre_0": {
+      "lower_1": 0.5997478512207017,
+      "median": 0.599875973896749,
+      "sigma": 0.0001254029532776202,
+      "upper_1": 0.599998657127257
+    },
+    "galaxies.lens_0.bulge.profile_list.0.centre_1": {
+      "lower_1": 0.3999328336549943,
+      "median": 0.40005015172169983,
+      "sigma": 0.0001205021945234197,
+      "upper_1": 0.40017383804404116
+    },
+    "galaxies.lens_0.bulge.profile_list.0.ell_comps_0": {
+      "lower_1": 0.11027215859330157,
+      "median": 0.11091280436358822,
+      "sigma": 0.0006405242023659746,
+      "upper_1": 0.11155320699803352
+    },
+    "galaxies.lens_0.bulge.profile_list.0.ell_comps_1": {
+      "lower_1": -0.0008763035154731983,
+      "median": -0.00033904395571030254,
+      "sigma": 0.0005186659652451784,
+      "upper_1": 0.00016102841501715838
+    },
+    "galaxies.lens_0.mass.centre_0": {
+      "lower_1": 0.5976890001819799,
+      "median": 0.5990007915603006,
+      "sigma": 0.0012700604550619499,
+      "upper_1": 0.6002291210921038
+    },
+    "galaxies.lens_0.mass.centre_1": {
+      "lower_1": 0.3977499491709989,
+      "median": 0.39895551874882257,
+      "sigma": 0.001174952178308708,
+      "upper_1": 0.4000998535276163
+    },
+    "galaxies.lens_0.mass.einstein_radius": {
+      "lower_1": 1.0005744008082482,
+      "median": 1.0027800301912533,
+      "sigma": 0.0022215151387040555,
+      "upper_1": 1.0050174310856563
+    },
+    "galaxies.lens_0.mass.ell_comps_0": {
+      "lower_1": 0.07951399632703549,
+      "median": 0.08074168001158304,
+      "sigma": 0.0011910084956561692,
+      "upper_1": 0.08189601331834782
+    },
+    "galaxies.lens_0.mass.ell_comps_1": {
+      "lower_1": -0.0012167728412270935,
+      "median": 0.00030030651818477663,
+      "sigma": 0.001584874259576839,
+      "upper_1": 0.0019529756779265845
+    },
+    "galaxies.lens_0.mass.slope": {
+      "lower_1": 2.0965903012563416,
+      "median": 2.0998851276963606,
+      "sigma": 0.003292105077753682,
+      "upper_1": 2.103174511411849
+    },
+    "galaxies.lens_1.bulge.profile_list.0.centre_0": {
+      "lower_1": -0.7000156434628884,
+      "median": -0.6998306927929364,
+      "sigma": 0.0001911171256419597,
+      "upper_1": -0.6996334092116044
+    },
+    "galaxies.lens_1.bulge.profile_list.0.centre_1": {
+      "lower_1": -0.29991656410957046,
+      "median": -0.2997431502351948,
+      "sigma": 0.00016653241689701392,
+      "upper_1": -0.29958349927577643
+    },
+    "galaxies.lens_1.bulge.profile_list.0.ell_comps_0": {
+      "lower_1": -0.15185168197197935,
+      "median": -0.1509961699077118,
+      "sigma": 0.000866278139151716,
+      "upper_1": -0.15011912569367591
+    },
+    "galaxies.lens_1.bulge.profile_list.0.ell_comps_1": {
+      "lower_1": -0.08811961347274509,
+      "median": -0.08731472932919947,
+      "sigma": 0.0008231748191137589,
+      "upper_1": -0.08647326383451757
+    },
+    "galaxies.lens_1.mass.centre_0": {
+      "lower_1": -0.7070079785268908,
+      "median": -0.7049379834930286,
+      "sigma": 0.0020846816960647385,
+      "upper_1": -0.7028386151347613
+    },
+    "galaxies.lens_1.mass.centre_1": {
+      "lower_1": -0.3001848444952244,
+      "median": -0.29884016941926617,
+      "sigma": 0.0013641713727372273,
+      "upper_1": -0.29745650174974997
+    },
+    "galaxies.lens_1.mass.einstein_radius": {
+      "lower_1": 0.6972064939035997,
+      "median": 0.6995181932897162,
+      "sigma": 0.0022844395036392684,
+      "upper_1": 0.7017753729108782
+    },
+    "galaxies.lens_1.mass.ell_comps_0": {
+      "lower_1": -0.09669906642209018,
+      "median": -0.09503298508619988,
+      "sigma": 0.0017153617825649004,
+      "upper_1": -0.09326834285696038
+    },
+    "galaxies.lens_1.mass.ell_comps_1": {
+      "lower_1": -0.05935560344070647,
+      "median": -0.05723221539634862,
+      "sigma": 0.0022475843935503524,
+      "upper_1": -0.054860434653605766
+    },
+    "galaxies.lens_1.mass.slope": {
+      "lower_1": 1.9583368050508116,
+      "median": 1.9649243731546229,
+      "sigma": 0.006469914755455886,
+      "upper_1": 1.9712766345617234
+    },
+    "galaxies.lens_2.bulge.profile_list.0.centre_0": {
+      "lower_1": 0.1998090950457707,
+      "median": 0.20007573992831248,
+      "sigma": 0.0002638167252616702,
+      "upper_1": 0.20033672849629405
+    },
+    "galaxies.lens_2.bulge.profile_list.0.centre_1": {
+      "lower_1": -1.1003994308097427,
+      "median": -1.1000004272564785,
+      "sigma": 0.00039024956630351326,
+      "upper_1": -1.0996189316771356
+    },
+    "galaxies.lens_2.bulge.profile_list.0.ell_comps_0": {
+      "lower_1": 0.024794274279887077,
+      "median": 0.026413686350783637,
+      "sigma": 0.0015990605264814724,
+      "upper_1": 0.02799239533285002
+    },
+    "galaxies.lens_2.bulge.profile_list.0.ell_comps_1": {
+      "lower_1": 0.07245609775727302,
+      "median": 0.07418787223876758,
+      "sigma": 0.0017266886613228408,
+      "upper_1": 0.0759094750799187
+    },
+    "galaxies.lens_2.mass.centre_0": {
+      "lower_1": 0.19704036911079573,
+      "median": 0.19830620138596092,
+      "sigma": 0.0012796140418770974,
+      "upper_1": 0.19959959719454992
+    },
+    "galaxies.lens_2.mass.centre_1": {
+      "lower_1": -1.1008845555398679,
+      "median": -1.0992826458387293,
+      "sigma": 0.0016034585690541947,
+      "upper_1": -1.0976776384017595
+    },
+    "galaxies.lens_2.mass.einstein_radius": {
+      "lower_1": 0.501639274010196,
+      "median": 0.5037883432403402,
+      "sigma": 0.0021937362334865096,
+      "upper_1": 0.506026746477169
+    },
+    "galaxies.lens_2.mass.ell_comps_0": {
+      "lower_1": 0.015745843510235197,
+      "median": 0.0177838577992665,
+      "sigma": 0.0021178374223877715,
+      "upper_1": 0.01998151835501074
+    },
+    "galaxies.lens_2.mass.ell_comps_1": {
+      "lower_1": 0.05032270729734833,
+      "median": 0.051907847095109955,
+      "sigma": 0.0016244501266338453,
+      "upper_1": 0.05357160755061602
+    },
+    "galaxies.lens_2.mass.slope": {
+      "lower_1": 1.9845004812657776,
+      "median": 1.9901887807765999,
+      "sigma": 0.005502315466009433,
+      "upper_1": 1.9955051121977965
+    },
+    "galaxies.source_0.bulge.profile_list.0.centre_0": {
+      "lower_1": -0.19734750796498518,
+      "median": -0.1956166529591189,
+      "sigma": 0.0018414535250821235,
+      "upper_1": -0.19366460091482093
+    },
+    "galaxies.source_0.bulge.profile_list.0.centre_1": {
+      "lower_1": -0.45310986396029335,
+      "median": -0.4516297008595407,
+      "sigma": 0.001389865466990825,
+      "upper_1": -0.4503301330263117
+    },
+    "galaxies.source_0.bulge.profile_list.0.ell_comps_0": {
+      "lower_1": -0.18390431446258204,
+      "median": -0.1810537417218783,
+      "sigma": 0.002823967398210128,
+      "upper_1": -0.17825637966616178
+    },
+    "galaxies.source_0.bulge.profile_list.0.ell_comps_1": {
+      "lower_1": 0.10293468049975948,
+      "median": 0.10579790324025454,
+      "sigma": 0.002843533318485081,
+      "upper_1": 0.10862174713672965
+    },
+    "galaxies.source_1.bulge.profile_list.0.centre_0": {
+      "lower_1": 0.05211823967428367,
+      "median": 0.05408510934616415,
+      "sigma": 0.002002960574487303,
+      "upper_1": 0.05612416082325827
+    },
+    "galaxies.source_1.bulge.profile_list.0.centre_1": {
+      "lower_1": -0.0019200285422323999,
+      "median": -0.0006276492708434959,
+      "sigma": 0.0012768235769712475,
+      "upper_1": 0.0006336186117100952
+    },
+    "galaxies.source_1.bulge.profile_list.0.ell_comps_0": {
+      "lower_1": 0.09409056066931795,
+      "median": 0.09534601988153549,
+      "sigma": 0.0012289928475928205,
+      "upper_1": 0.09654854636450359
+    },
+    "galaxies.source_1.bulge.profile_list.0.ell_comps_1": {
+      "lower_1": -0.05595701804628661,
+      "median": -0.054805834598791216,
+      "sigma": 0.0011409165951283516,
+      "upper_1": -0.05367518485602991
+    },
+    "gamma_1": {
+      "lower_1": 0.04007961597357922,
+      "median": 0.040746550452784094,
+      "sigma": 0.0007088070788558061,
+      "upper_1": 0.041497230131290835
+    },
+    "gamma_2": {
+      "lower_1": -0.02987448127340543,
+      "median": -0.029412411740646086,
+      "sigma": 0.0004668038734403166,
+      "upper_1": -0.0289408735265248
+    },
+    "shear_magnitude": {
+      "lower_1": 0.04969267277539259,
+      "median": 0.05024774539710354,
+      "sigma": 0.0005947687930654109,
+      "upper_1": 0.05088221036152341
+    }
+  },
+  "precision": "fp64",
+  "preparation_s": null,
+  "preparation_s_reason": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+  "prior_policy": "realistic",
+  "release_pin": "2026.12.1.1",
+  "sampler": "nss",
+  "schema_version": 2,
+  "search_settings": {
+    "checkpoint_interval": 20,
+    "chunk_size": null,
+    "n_live": 500,
+    "num_delete": 250,
+    "num_mcmc_steps": 5,
+    "number_of_cores": 1,
+    "seed": 1,
+    "termination": -3.0
+  },
+  "seed": 1,
+  "settings_scan": "af.NSS settings scan (autolens_profiling#540): n_live, num_delete and num_mcmc_steps varied from the baseline leg a100_nss_live500; every other setting the baseline's",
+  "settings_source": "Science/development/galilean_ns galilean_ns_mge.py and hpc/batch_gpu/submit_mge_{nautilus,a100} (the N = 15 comparison, 2026-12-02)",
+  "slurm_array_job_id": "419965",
+  "slurm_array_task_id": "1",
+  "slurm_job_id": "419965_1",
+  "status": "complete",
+  "target": "hst/multi_galaxy_hard_mge/seed1",
+  "test_mode": false,
+  "timing_definitions": {
+    "initialization_s": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+    "preparation_s": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+    "sampling_s": "wall_s: the sampler's own clock (samples_info time)",
+    "total_s": "total_wall_s: elapsed search.fit call, from a fresh process (compilation included); excludes dataset loading, simulation and model construction"
+  },
+  "total_wall_s": 11349.362563452218,
+  "truths": {
+    "fields.shear.gamma_1": 0.04,
+    "fields.shear.gamma_2": -0.03,
+    "galaxies.lens_0.bulge.profile_list.0.centre_0": 0.6,
+    "galaxies.lens_0.bulge.profile_list.0.centre_1": 0.4,
+    "galaxies.lens_0.bulge.profile_list.0.ell_comps_0": 0.11111111111111108,
+    "galaxies.lens_0.bulge.profile_list.0.ell_comps_1": 6.803593328596405e-18,
+    "galaxies.lens_0.mass.centre_0": 0.6,
+    "galaxies.lens_0.mass.centre_1": 0.4,
+    "galaxies.lens_0.mass.einstein_radius": 1.0,
+    "galaxies.lens_0.mass.ell_comps_0": 0.08108108108108109,
+    "galaxies.lens_0.mass.ell_comps_1": 4.964784320867649e-18,
+    "galaxies.lens_0.mass.slope": 2.1,
+    "galaxies.lens_1.bulge.profile_list.0.centre_0": -0.7,
+    "galaxies.lens_1.bulge.profile_list.0.centre_1": -0.3,
+    "galaxies.lens_1.bulge.profile_list.0.ell_comps_0": -0.15282801243254798,
+    "galaxies.lens_1.bulge.profile_list.0.ell_comps_1": -0.08823529411764716,
+    "galaxies.lens_1.mass.centre_0": -0.7,
+    "galaxies.lens_1.mass.centre_1": -0.3,
+    "galaxies.lens_1.mass.einstein_radius": 0.7,
+    "galaxies.lens_1.mass.ell_comps_0": -0.09622504486493756,
+    "galaxies.lens_1.mass.ell_comps_1": -0.05555555555555559,
+    "galaxies.lens_1.mass.slope": 1.95,
+    "galaxies.lens_2.bulge.profile_list.0.centre_0": 0.2,
+    "galaxies.lens_2.bulge.profile_list.0.centre_1": -1.1,
+    "galaxies.lens_2.bulge.profile_list.0.ell_comps_0": 0.027731362972351518,
+    "galaxies.lens_2.bulge.profile_list.0.ell_comps_1": 0.07619129357723582,
+    "galaxies.lens_2.mass.centre_0": 0.2,
+    "galaxies.lens_2.mass.centre_1": -1.1,
+    "galaxies.lens_2.mass.einstein_radius": 0.5,
+    "galaxies.lens_2.mass.ell_comps_0": 0.01800106017503519,
+    "galaxies.lens_2.mass.ell_comps_1": 0.04945750635715307,
+    "galaxies.lens_2.mass.slope": 2.0,
+    "galaxies.source_0.bulge.profile_list.0.centre_0": 0.05,
+    "galaxies.source_0.bulge.profile_list.0.centre_1": 0.0,
+    "galaxies.source_0.bulge.profile_list.0.ell_comps_0": 0.0962250448649376,
+    "galaxies.source_0.bulge.profile_list.0.ell_comps_1": -0.05555555555555551,
+    "galaxies.source_1.bulge.profile_list.0.centre_0": -0.2,
+    "galaxies.source_1.bulge.profile_list.0.centre_1": -0.45,
+    "galaxies.source_1.bulge.profile_list.0.ell_comps_0": -0.18370235837851728,
+    "galaxies.source_1.bulge.profile_list.0.ell_comps_1": 0.10606060606060609
+  },
+  "use_jax": true,
+  "variant": "mge",
+  "version": "2026.8.17.1",
+  "wall_s": 10341.236556529999,
+  "work": {
+    "definitions": {
+      "effective_sample_size": "No common posterior ESS estimator instrumented",
+      "gradient_evaluations": "Neither Nautilus nor af.NSS evaluates a gradient",
+      "iterations": "Not instrumented: sampler-native iterations are not a common work unit",
+      "likelihood_evaluations": "samples_info total_samples: Nautilus n_like (every likelihood call, rejected and accepted, exploration included); af.NSS evals (every forward likelihood call of the initial draws and the slice-sampling steps)",
+      "retained_samples": "Length of PyAutoFit's returned sample list"
+    },
+    "effective_sample_size": null,
+    "effective_sample_size_reason": "No common posterior ESS estimator instrumented",
+    "gradient_evaluations": 0,
+    "iterations": null,
+    "iterations_reason": "Not instrumented: sampler-native iterations are not a common work unit",
+    "likelihood_evaluations": 1416300,
+    "retained_samples": 90500
+  }
+}
