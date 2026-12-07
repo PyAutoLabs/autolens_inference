@@ -1551,6 +1551,15 @@ _Only one config has run for this target and seed — a parity view needs at lea
 <!-- BEGIN auto-table:searches -->
 | Target | Sampler | Instrument | Config | Seed | Wall | Evals | Per call | Share | Log evidence | Version |
 |---|---|---|---|---|---|---|---|---|---|---|
+| `hst/multi_galaxy_hard_mge/seed1` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1888.8 s | 293,800 | — | — | -479,257.63 | 2026.8.17.1 |
+| `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1768.7 s | 543,868 | — | — | -483,317.11 | 2026.8.17.1 |
+| `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1.35 h | 1,477,178 | — | — | -483,474.25 | 2026.8.17.1 |
+| `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 8.16 h | 4,439,032 | — | — | 26,136.03 | 2026.8.17.1 |
+| `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1.19 h | 1,295,993 | — | — | -481,840.47 | 2026.8.17.1 |
+| `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 3.60 h | 1,815,791 | — | — | 26,103.66 | 2026.8.17.1 |
+| `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 9.69 h | 5,430,449 | — | — | 26,138.29 | 2026.8.17.1 |
+| `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 2.87 h | 1,416,300 | — | — | 26,097.93 | 2026.8.17.1 |
+| `hst/multi_galaxy_hard_mge/seed2` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 2 | 2.78 h | 1,419,351 | — | — | 26,156.05 | 2026.8.17.1 |
 | `simple/source_plane_solved/seed0` | multi_start_adam | simple | `hpc_a100_jax_cpu_dense_fp64` | 0 | 9.3 s | 14,400 | 5.2 µs | 0.8% | — | 2026.10.17.1 |
 | `simple/source_plane_solved/seed1` | multi_start_adam | simple | `hpc_a100_jax_cpu_dense_fp64` | 1 | 9.2 s | 14,400 | 5.2 µs | 0.8% | — | 2026.10.17.1 |
 | `simple/source_plane_solved/seed2` | multi_start_adam | simple | `hpc_a100_jax_cpu_dense_fp64` | 2 | 7.5 s | 14,400 | 5.1 µs | 1.0% | — | 2026.10.17.1 |
