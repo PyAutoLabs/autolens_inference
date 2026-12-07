@@ -1,0 +1,101 @@
+{
+  "analysis_settings": "library default al.Settings (as the N = 15 build_analysis)",
+  "backend": "numba_cpu",
+  "completed": false,
+  "config_name": "hpc_ral_numba_cpu_dense_fp64",
+  "cores": 8,
+  "dataset_class": "multi_galaxy_hard",
+  "dataset_id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+  "dataset_id_basis": "sha256 of data.fits, noise_map.fits and psf.fits bytes, in order",
+  "device": {
+    "backend": "cpu",
+    "cpu_count": 236,
+    "device": "cpu:0",
+    "omp_num_threads": "1",
+    "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+  },
+  "environment": {
+    "cache": "unknown",
+    "cache_reason": "Not independently measured; operator did not declare state",
+    "compilation": "cold",
+    "hardware_id": "ral-cpu-8core-8workers"
+  },
+  "environment_exports": {
+    "JAX_ENABLE_X64": "True",
+    "MKL_NUM_THREADS": "1",
+    "NUMBA_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "PYAUTO_DISABLE_JAX": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "experiment_protocol": "multi-galaxy-hard-single-search-v1",
+  "free_parameters": 40,
+  "host": "euclid-ral-compute-10-5",
+  "initialization": {
+    "mode": "cold",
+    "recipe": "Draw from the model's priors; no earlier run's information",
+    "sources": []
+  },
+  "initialization_s": null,
+  "initialization_s_reason": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+  "instrument": "hst",
+  "inversion": "dense",
+  "leg": "ral_cpu_nautilus_live500",
+  "library_revisions": {
+    "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+    "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+    "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+    "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+    "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+  },
+  "likelihood": {
+    "dataset_type": "multi_galaxy_hard",
+    "variant": "mge"
+  },
+  "measured_at": "2026-12-03T09:30:58.170565Z",
+  "model": "sha256:6b3637473edd96fc7ee243c14145bf3dff986e9a211fc679d04738cab36893d9",
+  "model_description": "build_model_realistic: the parameters of autolens_profiling galaxy_group.build_model('multi_galaxy_hard', 'mge') (3423ed02), 3 x (MGE 20 linear Gaussians + PowerLaw), ExternalShear, 2 x MGE 20 Gaussians; 40 free parameters; library-default priors except sigma 0.1 Gaussian lens centres (human decision 2026-12-02)",
+  "model_variant": "default",
+  "n_batch": 100,
+  "n_live": 500,
+  "output_path": "output/autolens/samplers/multi_galaxy_hard/mge/hst/nautilus_live500/numba_cpu_dense_fp64/seed_1",
+  "pilot": false,
+  "pilot_max_calls": null,
+  "pipeline": "search",
+  "precision": "fp64",
+  "preparation_s": null,
+  "preparation_s_reason": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+  "prior_policy": "realistic",
+  "release_pin": "2026.12.1.1",
+  "sampler": "nautilus",
+  "schema_version": 2,
+  "search_settings": {
+    "f_live": 0.01,
+    "n_batch": 100,
+    "n_eff": 500,
+    "n_like_max": "inf",
+    "n_live": 500,
+    "number_of_cores": 8,
+    "seed": 1
+  },
+  "seed": 1,
+  "settings_source": "Science/development/galilean_ns galilean_ns_mge.py and hpc/batch_gpu/submit_mge_{nautilus,a100} (the N = 15 comparison, 2026-12-02)",
+  "slurm_array_job_id": null,
+  "slurm_array_task_id": null,
+  "slurm_job_id": "419783",
+  "status": "failed: SystemExit: 143",
+  "target": "hst/multi_galaxy_hard_mge/seed1",
+  "test_mode": false,
+  "timing_definitions": {
+    "initialization_s": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+    "preparation_s": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+    "sampling_s": "wall_s: the sampler's own clock (samples_info time)",
+    "total_s": "total_wall_s: elapsed search.fit call, from a fresh process (compilation included); excludes dataset loading, simulation and model construction"
+  },
+  "total_wall_s": 345593.4039604659,
+  "use_jax": false,
+  "variant": "mge",
+  "version": "2026.8.17.1"
+}

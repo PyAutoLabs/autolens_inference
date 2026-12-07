@@ -1,0 +1,128 @@
+#!/bin/bash -l
+#
+# multi_galaxy_hard (N = 40) MGE sampler setup, af.NSS settings scan on one A100 per task
+# (autolens_profiling#540). The baseline leg (submit_multi_galaxy_hard_mge_nss_jax_gpu_dense:
+# n_live 500, num_delete 50, num_mcmc_steps 5) with one setting varied per task; every other
+# setting the baseline's: checkpoint_interval 20, default termination, 4 CPUs.
+#
+#   task  leg                              n_live  num_delete  num_mcmc_steps  seed
+#   0 A   a100_nss_live500_del100_mcmc5       500         100               5     1
+#   1 B   a100_nss_live500_del250_mcmc5       500         250               5     1
+#   2 C   a100_nss_live250                    250          50               5     1
+#   3 D   a100_nss_live250_del125_mcmc5       250         125               5     1
+#   4 E   a100_nss_live150_del75_mcmc5        150          75               5     1
+#   5 G   a100_nss_live500 (baseline repeat)  500          50               5     2
+#   6 H   a100_nss_live250_del125_mcmc40      250         125              40     1
+#   7 I   a100_nss_live500_del100_mcmc20      500         100              20     1
+#
+# H is the log Z reference: 5 slice steps per new point (~15.5 evaluations) is far from
+# decorrelated at d = 40 (~800 evaluations expected), so H runs num_mcmc_steps = d = 40 and the
+# other legs are judged against it; I is a midway point at 20 steps.
+#
+# Branch code runs from a worktree (AP_ROOT, below), libraries from the 2026.12.1.1 pin the
+# phase-2 profiling cell ran on. Submit from hpc/batch_gpu/ on the login node:
+#
+#   sbatch --no-requeue --export=ALL,AP_ROOT=<worktree> submit_multi_galaxy_hard_mge_nss_scan_jax_gpu_dense
+#
+# --no-requeue: timing legs. NSS checkpoints every 20 iterations, so a killed leg CAN resume,
+# but a resumed clock is not a measurement: rerun it fresh (the leaf refuses an existing row or
+# output folder; move them aside first), or finish it as a flagged resumed segment, one task
+# only, with EXTRA_ARGS (appended to the leaf's arguments; unset, the array is unchanged):
+#
+#   sbatch --no-requeue --array=7 --export=ALL,AP_ROOT=<worktree>,EXTRA_ARGS=--resume submit_multi_galaxy_hard_mge_nss_scan_jax_gpu_dense
+#
+# The row is then flagged resumed / timing_comparable false (see _multi_galaxy_hard.py).
+#
+# WALL-BASIS: — one row per cell this submit runs. See ../../scripts/misc/wall/README.md.
+#   Every task runs the one cell below. Basis: the baseline N = 40 af.NSS run (job 419782,
+#   leg a100_nss_live500, seed 1) sampled 12,966 s (3.6 h) in ~2,300 iterations, ~5.6 s per
+#   iteration at 5 slice steps (~15.5 likelihood evaluations per new point). Iterations
+#   ~ 230 x n_live / num_delete; the time per iteration scales with num_mcmc_steps and is
+#   roughly flat in num_delete until the GPU saturates. So A ~1,150 iterations (1.8 h), B ~460
+#   (0.7 h), C ~1,150 (1.8 h), D ~460 (0.7 h), E ~460 (0.7 h), G (the baseline repeat) ~3.6 h,
+#   H ~460 x ~45 s (40 steps) ~6 h, I ~1,150 x ~22 s (20 steps) ~7 h: the slowest task.
+#   --time (12 h per task) is ~1.7x I and 3.3x the measured baseline wall the row cites. A
+#   num_delete past GPU saturation runs slower per iteration than this assumes: read each
+#   task's .out iteration rate in the first hour (H and I above all).
+#   cell: multi_galaxy_hard/mge/samplers/nss  device: a100  precision: fp64
+#   lanes: 1  source: measured-wall  wall: 12966  ref: job-419782  headroom: 3.3
+#
+#SBATCH -J mgh_nss_scan_jax_gpu_dense
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=12:00:00
+#SBATCH --array=0-7%3
+#SBATCH -o output/output.%A_%a.out
+#SBATCH -e error/error.%A_%a.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=james.w.nightingale@durham.ac.uk
+
+export AP_ROOT=${AP_ROOT:-/mnt/ral/jnightin/inference/autolens_inference}
+
+# The release pin: exported BEFORE activate.sh, which reads PYAUTO_LIB_BASE.
+export PYAUTO_LIB_BASE=/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1
+export PYAUTO_RELEASE_PIN=2026.12.1.1
+source $AP_ROOT/activate.sh
+
+for repo in PyAutoNerves PyAutoFit PyAutoArray PyAutoGalaxy PyAutoLens; do
+    tag=$(git -C "$PYAUTO_LIB_BASE/$repo" describe --tags --exact-match HEAD 2>/dev/null || echo none)
+    if [ "$tag" != "$PYAUTO_RELEASE_PIN" ]; then
+        echo "ERROR: $PYAUTO_LIB_BASE/$repo is at $tag, not $PYAUTO_RELEASE_PIN. Refusing to run." >&2
+        exit 5
+    fi
+done
+
+# JAX_PLATFORMS and JAX_ENABLE_X64 are exported EXPLICITLY, never inherited: without the
+# first, this job can silently fall back to CPU and report a "GPU" wall clock that is
+# nothing of the kind; without the second, an fp64 config runs in fp32.
+export JAX_PLATFORM_NAME=cuda
+export JAX_PLATFORMS=cuda,cpu
+export XLA_PYTHON_CLIENT_PREALLOCATE=false
+export JAX_ENABLE_X64=True
+
+# NPROC throttles JAX's CPU thread pool. Unset, this job takes the whole node.
+export NPROC=$SLURM_CPUS_PER_TASK
+
+# Proof of what the job actually got (and the blackjax the shared venv carries: the N = 15
+# NSS run used RAL's blackjax 1.6.2).
+nvidia-smi
+python3 -c "import jax, blackjax; print('jax', jax.__version__, 'blackjax', blackjax.__version__, jax.devices())"
+
+# SLURM_ARRAY_TASK_ID -> (leg, seed), tasks A-E, G, H, I of the table above.
+LEGS=(
+    a100_nss_live500_del100_mcmc5
+    a100_nss_live500_del250_mcmc5
+    a100_nss_live250
+    a100_nss_live250_del125_mcmc5
+    a100_nss_live150_del75_mcmc5
+    a100_nss_live500
+    a100_nss_live250_del125_mcmc40
+    a100_nss_live500_del100_mcmc20
+)
+SEEDS=(1 1 1 1 1 2 1 1)
+I=${SLURM_ARRAY_TASK_ID:?this is an array submit: sbatch it, do not run it directly}
+LEG=${LEGS[$I]}
+SEED=${SEEDS[$I]}
+SAMPLER=nss
+
+echo "=========================================="
+date
+hostname
+echo "Cell:       multi_galaxy_hard/mge/samplers/$SAMPLER"
+echo "Task:       $I"
+echo "Leg:        $LEG"
+echo "Seed:       $SEED"
+echo "Config:     hpc_a100_jax_gpu_dense_fp64"
+echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
+echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
+echo "Extra args: ${EXTRA_ARGS:-none}"
+
+cd $AP_ROOT
+
+python3 scripts/multi_galaxy_hard/mge/samplers/${SAMPLER}.py --leg $LEG --seed $SEED ${EXTRA_ARGS:-}
+
+echo "Finished."
+date

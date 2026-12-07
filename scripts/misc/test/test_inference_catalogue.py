@@ -10,8 +10,9 @@ def test_real_migration_preserves_records_and_archive():
     assert [
         (r["id"], r["parent_run_id"], r["archived"], r["evidence_paths"]) for r in new["records"]
     ] == [(r["id"], r["parent_run_id"], r["archived"], r["evidence_paths"]) for r in old["records"]]
-    # Every committed likelihood: the 2026.10.17.1 imaging rows, the point-source searches
-    # and the phase-4 validation rows of each family (likelihood-lifecycle 4e).
+    # Every committed likelihood: the 2026.10.17.1 imaging rows, the point-source searches,
+    # the phase-4 validation rows of each family (likelihood-lifecycle 4e) and the N = 40
+    # multi_galaxy_hard sampler rows (autolens_profiling#540).
     assert {r["setup_id"] for r in new["records"] if r["setup_id"]} == {
         "cluster/image_plane/simple",
         "cluster/source_plane/simple",
@@ -29,6 +30,7 @@ def test_real_migration_preserves_records_and_archive():
         "multi_galaxy/delaunay/hst",
         "multi_galaxy/mge/hst",
         "multi_galaxy/rectangular/hst",
+        "multi_galaxy_hard/mge/hst",
         "point_source/simple/simple",
         "point_source_image/image_plane/simple",
         "weak/isothermal/simple",

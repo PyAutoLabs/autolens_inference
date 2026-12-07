@@ -78,6 +78,9 @@ EVALS_FACTOR: dict[str, float] = {
     "interferometer": 0.34,
     "multi_dataset": 1.65,
     "multi_galaxy": 1.06,
+    # autolens_profiling#540: UNCALIBRATED, no row yet. multi_galaxy's factor (same hst grid and
+    # mask, several lenses) until the phase-3 sampler rows recalibrate it.
+    "multi_galaxy_hard": 1.06,
     "point_source_image": 0.88,
     "point_source_source": 0.81,
     "weak": 0.42,
@@ -133,7 +136,13 @@ PER_EVAL_OVERRIDE: dict[tuple[str, str, str], tuple[float, str]] = {
 }
 
 #: Dataset types whose single search is the whole fit: no parametric opening stage to reprice.
-SINGLE_SEARCH = {"point_source_source", "point_source_image", "cluster", "weak"}
+SINGLE_SEARCH = {
+    "point_source_source",
+    "point_source_image",
+    "cluster",
+    "weak",
+    "multi_galaxy_hard",
+}
 
 
 def stage_evals(free_parameters: int, n_live: int, dataset_type: str) -> int:

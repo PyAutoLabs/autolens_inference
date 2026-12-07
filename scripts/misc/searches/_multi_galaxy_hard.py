@@ -1,0 +1,1041 @@
+"""The multi_galaxy_hard (N = 40) sampler setup: the model, the four legs and one search.
+
+autolens_profiling#540, phase 3. The setup ``multi_galaxy_hard/mge/hst`` is the profiled N = 40
+cell fitted by one non-linear search, so the Galilean NS vs Nautilus comparison made at N = 15
+(``Science/development/galilean_ns``, ``STATUS.md``) can be repeated at N = 40. **Only the model
+and the dataset change**: every sampler setting below is the N = 15 run's.
+
+The dataset and the model
+-------------------------
+
+The dataset is ``dataset/multi_galaxy_hard/hst/`` from ``simulators/multi_galaxy_hard.py``,
+byte-for-byte the autolens_profiling cell's (``cell_builders/galaxy_group.py``, commit 3423ed02):
+masked at 3.0" and light-profile over-sampled on radial bins (4, 2, 2 at 0.3", 0.6") around the
+three lens centres, as ``galaxy_group.load_masked`` does (no noise scaling for this type).
+
+:func:`build_model_realistic` has the profiling cell's parameters (three lenses, each an MGE of 20
+linear Gaussians with free centre and ellipticity plus a PowerLaw with free centre, ellipticity,
+Einstein radius and slope; an external shear; two MGE sources of 20 Gaussians at z = 1.0:
+30 + 2 + 8 = **40** free parameters) but **realistic priors** (human decision 2026-12-02,
+autolens_profiling#540): the library defaults, as the N = 15 ``searches_minimal/_setup.py`` uses,
+except a sigma = 0.1" Gaussian on each lens's light and mass centre at its observed position. The
+profiling cell's narrow truth priors only choose where a likelihood is timed; a sampler run needs
+the priors a real fit would use. Rows record ``prior_policy: realistic``.
+
+The analysis is ``al.AnalysisImaging(dataset, use_jax=...)`` with the library's default
+``Settings``, as the N = 15 ``searches_minimal/_setup.py::build_analysis`` builds it.
+
+The legs
+--------
+
+:data:`LEGS` is the run table, one entry per submit arm. Nautilus runs with ``n_batch=100``,
+``seed=1``; the A100 legs pass ``number_of_cores=1`` (JAX vmaps each batch on the GPU), as
+``galilean_ns_mge.py`` did. af.NSS runs with ``n_live=500``, ``num_delete=50``,
+``num_mcmc_steps=5``, ``checkpoint_interval=20``, ``seed=1`` and the default ``termination``.
+
+The af.NSS settings scan (autolens_profiling#540, after the baseline leg's 3.6 h sampling),
+every other setting the baseline's (human-approved grid, 2026-12-03)::
+
+    leg  name                              n_live  num_delete  num_mcmc_steps  seed
+    A    a100_nss_live500_del100_mcmc5        500         100               5     1
+    B    a100_nss_live500_del250_mcmc5        500         250               5     1
+    C    a100_nss_live250                     250          50               5     1
+    D    a100_nss_live250_del125_mcmc5        250         125               5     1
+    E    a100_nss_live150_del75_mcmc5         150          75               5     1
+    G    a100_nss_live500 (baseline repeat)   500          50               5     2
+    H    a100_nss_live250_del125_mcmc40       250         125              40     1
+    I    a100_nss_live500_del100_mcmc20       500         100              20     1
+
+Why H and I: five slice steps per new point (~15.5 likelihood evaluations) is far from
+decorrelated at d = 40, where fully decorrelating a new point is expected to take ~800
+evaluations, so a short-chain log Z can be biased. H runs ``num_mcmc_steps = d = 40``: it is the
+well-decorrelated reference log Z the other legs are judged against; I is a midway point at 20.
+
+:data:`NSS_SCAN_LEGS` holds A-E, H and I. A leg holds its own ``num_delete`` and
+``num_mcmc_steps`` (default: :data:`NSS_SETTINGS`), so the baseline leg ``a100_nss_live500`` is
+unchanged; G, its seed repeat, is that leg with ``--seed 2``, not a new leg.
+
+The RAL CPU leg is Nautilus n_live 500 under numba (``use_jax=False``), eight forked workers on one
+``ral`` node, each single-threaded (``NUMBA_NUM_THREADS`` and the BLAS / OpenMP pools pinned to 1):
+it is compared with the A100 legs as node throughput, never as per-call latency.
+
+The row
+-------
+
+One ``search.json`` per leg and seed, in the mirrored search layout::
+
+    results/multi_galaxy_hard/mge/hst/samplers/default/<sampler>_live<n_live>/explicit/
+        <setup_id>/seed_<n>/search.json
+
+where an af.NSS leg off the baseline's ``num_delete`` / ``num_mcmc_steps`` adds both to its
+folder, ``nss_live<n_live>_del<num_delete>_mcmc<num_mcmc_steps>`` (:attr:`Leg.directory`).
+
+It declares its likelihood (``{"dataset_type": "multi_galaxy_hard", "variant": "mge"}``) and
+model variant, so the exporter binds it to the catalogue setup ``multi_galaxy_hard/mge/hst``
+with no path heuristic, and it carries the v2 conditions (``initialization``, ``environment``,
+``work``) the inference summary publishes. A pilot (``--pilot-max-calls``) writes the same row
+under the gitignored ``output/autolens/pilot/`` instead, so a pilot can never become a result.
+
+Resuming an af.NSS leg (``--resume``)
+-------------------------------------
+
+A timed leg is never resumed by default: the runner refuses an existing row or output folder.
+An af.NSS leg killed at its SLURM limit can be finished with ``--resume``: the same leg, seed
+and settings resolve to the same search identifier folder, and af.NSS reloads its
+``nss_checkpoint.pkl`` (every 20 iterations) and continues. ``--resume`` still refuses an
+existing row, and refuses unless that folder holds a checkpoint and is not completed (anything
+else would start fresh or reload a finished fit). af.NSS's sampler clock (``samples_info``
+``time``) covers only the resumed segment, while its evaluations, dead points, log Z and
+posterior are cumulative. The row says so: ``resumed: true``, ``timing_comparable: false``,
+``segments`` (the earlier segment's wall *estimated* from its own output, with the basis, and
+this segment's SLURM ids and wall) and ``wall_s`` their sum. log Z, max log L and mode recovery
+are unaffected; its timing is never a clean measurement.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import socket
+import sys
+import time
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
+from pathlib import Path
+
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / "ruff.toml").exists())
+for _path in (str(ROOT), str(ROOT / "scripts" / "misc")):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+from simulators._galaxy_group import SPECS, TRUTH, dataset_path, simulate  # noqa: E402
+
+from _inference_cli import parse_config_name, row_stem, split_config_name  # noqa: E402
+
+DATASET_TYPE = "multi_galaxy_hard"
+VARIANT = "mge"
+INSTRUMENT = "hst"
+MODEL_VARIANT = "default"
+FREE_PARAMETERS = 40
+#: The N = 15 runs' seed (``galilean_ns_mge.py --seed 1`` in both submits).
+SEED = 1
+SAMPLERS = ("nautilus", "nss")
+
+#: Nautilus settings of the N = 15 runs (``galilean_ns_mge.py``: ``af.Nautilus(n_live=...,
+#: n_batch=100, seed=1, number_of_cores=1)``, library defaults for everything else).
+NAUTILUS_SETTINGS = {"n_batch": 100}
+#: af.NSS settings of the N = 15 run (``galilean_ns_mge.py``: ``af.NSS(n_live=500,
+#: num_delete=50, num_mcmc_steps=5, checkpoint_interval=20, seed=1, number_of_cores=1)``,
+#: default ``termination``).
+NSS_SETTINGS = {"num_delete": 50, "num_mcmc_steps": 5, "checkpoint_interval": 20}
+
+#: The pilot NSS termination: ``logZ_live - logZ`` starts infinite, so the loop always runs one
+#: outer iteration and then stops at any finite gap.
+PILOT_NSS_TERMINATION = 1.0e30
+
+EXPERIMENT_PROTOCOL = "multi-galaxy-hard-single-search-v1"
+
+
+@dataclass(frozen=True)
+class Leg:
+    """One run of the setup: sampler, live points, where it runs and with how many workers."""
+
+    name: str
+    sampler: str
+    n_live: int
+    config_name: str
+    #: ``number_of_cores`` passed to the search: 1 on the A100 (vmapped batches), the forked
+    #: Nautilus worker count on the RAL CPU node.
+    number_of_cores: int
+    hardware_id: str
+    #: af.NSS points replaced per outer iteration and slice-sampling steps per replacement
+    #: (the settings scan's knobs; the baseline's by default, unused by Nautilus).
+    num_delete: int = NSS_SETTINGS["num_delete"]
+    num_mcmc_steps: int = NSS_SETTINGS["num_mcmc_steps"]
+
+    @property
+    def backend(self) -> str:
+        return parse_config_name(self.config_name).backend
+
+    @property
+    def nss_settings(self) -> dict:
+        """:data:`NSS_SETTINGS` with this leg's ``num_delete`` and ``num_mcmc_steps``."""
+        return {
+            **NSS_SETTINGS,
+            "num_delete": self.num_delete,
+            "num_mcmc_steps": self.num_mcmc_steps,
+        }
+
+    @property
+    def directory(self) -> str:
+        """The leg's results folder, ``<sampler>_live<n_live>`` (the sampler-variant layout of
+        ``multi_start_adam_n3000``): two Nautilus live-point counts never share a row. An
+        af.NSS leg off the baseline's ``num_delete`` / ``num_mcmc_steps`` appends both,
+        ``nss_live250_del125_mcmc5``, so no two scan legs share a row either."""
+        name = f"{self.sampler}_live{self.n_live}"
+        if self.nss_settings != NSS_SETTINGS:
+            name += f"_del{self.num_delete}_mcmc{self.num_mcmc_steps}"
+        return name
+
+
+def _nss_scan_leg(n_live: int, num_delete: int, num_mcmc_steps: int) -> Leg:
+    """One A100 af.NSS leg of the settings scan, named for its results folder."""
+    leg = Leg(
+        "",
+        "nss",
+        n_live,
+        "hpc_a100_jax_gpu_dense_fp64",
+        1,
+        "ral-a100-1gpu-4cpu",
+        num_delete=num_delete,
+        num_mcmc_steps=num_mcmc_steps,
+    )
+    return replace(leg, name=f"a100_{leg.directory}")
+
+
+#: The af.NSS settings scan (autolens_profiling#540): ``(n_live, num_delete, num_mcmc_steps)``
+#: of the scan's new legs A-E, H, I (the module docstring's table, with why H and I); leg G is
+#: the baseline ``a100_nss_live500`` with ``--seed 2``.
+NSS_SCAN = (
+    (500, 100, 5),
+    (500, 250, 5),
+    (250, 50, 5),
+    (250, 125, 5),
+    (150, 75, 5),
+    (250, 125, 40),
+    (500, 100, 20),
+)
+NSS_SCAN_LEGS = tuple(_nss_scan_leg(*settings) for settings in NSS_SCAN)
+
+
+LEGS = {
+    leg.name: leg
+    for leg in (
+        Leg(
+            "a100_nautilus_live150",
+            "nautilus",
+            150,
+            "hpc_a100_jax_gpu_dense_fp64",
+            1,
+            "ral-a100-1gpu-8cpu",
+        ),
+        Leg(
+            "a100_nautilus_live500",
+            "nautilus",
+            500,
+            "hpc_a100_jax_gpu_dense_fp64",
+            1,
+            "ral-a100-1gpu-8cpu",
+        ),
+        Leg("a100_nss_live500", "nss", 500, "hpc_a100_jax_gpu_dense_fp64", 1, "ral-a100-1gpu-4cpu"),
+        Leg(
+            "ral_cpu_nautilus_live500",
+            "nautilus",
+            500,
+            "hpc_ral_numba_cpu_dense_fp64",
+            8,
+            "ral-cpu-8core-8workers",
+        ),
+        *NSS_SCAN_LEGS,
+    )
+}
+
+#: The laptop form of each backend for ``--local`` pilots: the A100 legs' JAX likelihood runs
+#: on the CPU, the numba leg stays numba.
+LOCAL_BACKEND = {"jax_gpu": "jax_cpu", "jax_cpu": "jax_cpu", "numba_cpu": "numba_cpu"}
+
+#: One BLAS / OpenMP / numba thread per forked Nautilus worker (numba prange must never run
+#: inside multiprocessing workers, and ``OMP_NUM_THREADS`` does not cap numba).
+NUMBA_WORKER_THREADS = {"NUMBA_NUM_THREADS": "1"}
+
+
+# --------------------------------------------------------------------------- the model
+
+
+#: The prior policy every row records (human decision 2026-12-02, #540).
+PRIOR_POLICY = "realistic"
+#: Sigma of the GaussianPrior on each lens's light and mass centre, around its observed position.
+LENS_CENTRE_SIGMA = 0.1
+
+
+def build_model_realistic():
+    """The N = 40 model with realistic priors (human decision 2026-12-02, autolens_profiling#540).
+
+    The parameters are the profiling cell's (``galaxy_group.build_model("multi_galaxy_hard",
+    "mge")``, 3423ed02), 40 in all, but the priors are what a real fit would use:
+
+    - **library defaults** for every parameter, the choices of the N = 15 model
+      (``searches_minimal/_setup.py``): PowerLaw ``ell_comps``, ``einstein_radius`` and ``slope``,
+      ExternalShear ``gamma_1`` / ``gamma_2``, MGE ``ell_comps``; the source MGEs take
+      ``mge_model_from``'s defaults with ``centre_prior_is_uniform=False``, as N = 15 passes it;
+    - **except the lens centres**: each lens's light centre and its (separate) mass centre get a
+      ``GaussianPrior(sigma=0.1")`` on the observed galaxy position (the truth centre, standing in
+      for a position read off the image), which stops the three lenses swapping labels.
+
+    Lenses, shear and sources are created in that order, as in the profiling cell.
+    """
+    import autofit as af
+    import autolens as al
+
+    spec = SPECS[DATASET_TYPE]
+    truth = TRUTH[DATASET_TYPE]
+    sigma_min = spec.pixel_scale / 10.0
+
+    lenses = {}
+    for i, (centre, _einstein_radius, _axis_ratio, _angle) in enumerate(truth["lenses"]):
+        bulge = al.model_util.mge_model_from(
+            mask_radius=spec.mask_radius,
+            total_gaussians=20,
+            centre_prior_is_uniform=False,
+            centre=tuple(centre),
+            centre_sigma=LENS_CENTRE_SIGMA,
+            sigma_min=sigma_min,
+        )
+        mass = af.Model(al.mp.PowerLaw)
+        mass.centre.centre_0 = af.GaussianPrior(mean=centre[0], sigma=LENS_CENTRE_SIGMA)
+        mass.centre.centre_1 = af.GaussianPrior(mean=centre[1], sigma=LENS_CENTRE_SIGMA)
+        lenses[f"lens_{i}"] = af.Model(al.Galaxy, redshift=0.5, bulge=bulge, mass=mass)
+
+    field = af.Model(al.MassField, redshift=0.5, shear=af.Model(al.mp.ExternalShear))
+
+    sources = {}
+    for j in range(len(truth["sources"])):
+        source_bulge = al.model_util.mge_model_from(
+            mask_radius=spec.mask_radius,
+            total_gaussians=20,
+            gaussian_per_basis=1,
+            centre_prior_is_uniform=False,
+        )
+        sources[f"source_{j}"] = af.Model(al.Galaxy, redshift=1.0, bulge=source_bulge)
+
+    return af.Collection(galaxies=af.Collection(**lenses, **sources), fields=field)
+
+
+def truth_value(path: str) -> float:
+    """The true value of one free parameter, from its dotted path (:data:`TRUTH`).
+
+    Lens light centre and ellipticity are the simulated Sersic's; mass centre, ellipticity,
+    Einstein radius and slope the PowerLaw's; the source MGE centre and ellipticity the
+    SersicCore's. MGE intensities are linear, so not free.
+    """
+    import autolens as al
+
+    truth = TRUTH[DATASET_TYPE]
+    parts = path.split(".")
+    leaf = parts[-1]
+    if parts[-2] == "shear":
+        return float(truth["shear"][0 if leaf == "gamma_1" else 1])
+    galaxy = parts[1]
+    index = int(galaxy.rsplit("_", 1)[1])
+    if galaxy.startswith("lens_"):
+        centre, einstein_radius, axis_ratio, angle = truth["lenses"][index]
+        if parts[2] == "bulge":
+            axis_ratio, angle = truth["lens_light_ell"][index]
+        elif leaf == "einstein_radius":
+            return float(einstein_radius)
+        elif leaf == "slope":
+            return float(truth["lens_slopes"][index])
+    else:
+        centre, axis_ratio, angle = truth["sources"][index]
+    if leaf.startswith("centre_"):
+        return float(centre[int(leaf[-1])])
+    ell = al.convert.ell_comps_from(axis_ratio=axis_ratio, angle=angle)
+    return float(ell[int(leaf[-1])])
+
+
+def posterior_path_of(name) -> str:
+    """The row key of one ``model.all_names`` entry (``slam._core.posterior_path``)."""
+    from slam._core import posterior_path
+
+    return posterior_path(name)
+
+
+def truth_vector(model) -> list[float]:
+    """Every free parameter's true value, in the model's vector order."""
+    from slam._core import posterior_path
+
+    return [truth_value(posterior_path(name)) for name in model.all_names]
+
+
+def prior_table(model) -> list[tuple[str, str]]:
+    """``(path, prior)`` for every free parameter, in vector order (printed by ``--validate-only``)."""
+    from slam._core import posterior_path
+
+    def describe(prior) -> str:
+        fields = ("mean", "sigma", "lower_limit", "upper_limit")
+        values = [f"{f}={getattr(prior, f):g}" for f in fields if hasattr(prior, f)]
+        return f"{type(prior).__name__}({', '.join(values)})"
+
+    priors = [prior for _, prior in model.prior_tuples_ordered_by_id]
+    return [(posterior_path(name), describe(prior)) for name, prior in zip(model.all_names, priors)]
+
+
+# --------------------------------------------------------------------------- the dataset
+
+
+def ensure_dataset(root: Path) -> Path:
+    """The simulated dataset, simulated (deterministically) when missing, under a lock."""
+    import fcntl
+
+    path = dataset_path(DATASET_TYPE, root)
+    lock_dir = Path(root) / "output"
+    lock_dir.mkdir(parents=True, exist_ok=True)
+    with open(lock_dir / f"dataset_{DATASET_TYPE}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (path / "tracer.json").is_file() or not (path / "data.fits").is_file():
+            print(f"  [simulate] {path} missing; simulating the {DATASET_TYPE} dataset")
+            simulate(DATASET_TYPE, root)
+    return path
+
+
+def dataset_id(path: Path) -> str:
+    """``sha256:`` of the data, noise-map and PSF FITS bytes, in that order."""
+    h = hashlib.sha256()
+    for name in ("data.fits", "noise_map.fits", "psf.fits"):
+        h.update((path / name).read_bytes())
+    return "sha256:" + h.hexdigest()
+
+
+def load_masked(root: Path):
+    """The dataset as the profiling cell fits it: 3.0" mask, radial-bin light over-sampling."""
+    import autolens as al
+
+    spec = SPECS[DATASET_TYPE]
+    path = ensure_dataset(root)
+    dataset = al.Imaging.from_fits(
+        data_path=path / "data.fits",
+        psf_path=path / "psf.fits",
+        noise_map_path=path / "noise_map.fits",
+        pixel_scales=spec.pixel_scale,
+    )
+    mask = al.Mask2D.circular(
+        shape_native=dataset.shape_native,
+        pixel_scales=dataset.pixel_scales,
+        radius=spec.mask_radius,
+    )
+    dataset = dataset.apply_mask(mask=mask)
+    over_sample_size = al.util.over_sample.over_sample_size_via_radial_bins_from(
+        grid=dataset.grid,
+        sub_size_list=list(spec.lp_sub_size_list),
+        radial_list=list(spec.lp_radial_list),
+        centre_list=spec.centres,
+    )
+    return dataset.apply_over_sampling(over_sample_size_lp=over_sample_size), path
+
+
+# --------------------------------------------------------------------------- the search
+
+
+def make_search(af, leg: Leg, *, path_prefix: str, seed: int, pilot_max_calls: int | None):
+    """The leg's search at the N = 15 settings (a pilot caps only its length)."""
+    common = dict(
+        name=leg.sampler, path_prefix=path_prefix, number_of_cores=leg.number_of_cores, seed=seed
+    )
+    if leg.sampler == "nautilus":
+        extra = {} if pilot_max_calls is None else {"n_like_max": pilot_max_calls}
+        return af.Nautilus(**common, n_live=leg.n_live, **NAUTILUS_SETTINGS, **extra)
+    if leg.sampler == "nss":
+        extra = {} if pilot_max_calls is None else {"termination": PILOT_NSS_TERMINATION}
+        return af.NSS(**common, n_live=leg.n_live, **leg.nss_settings, **extra)
+    raise ValueError(f"unknown sampler {leg.sampler!r}")
+
+
+def search_settings(search, sampler: str) -> dict:
+    """The settings the search object actually holds (read back, not the requested ones)."""
+    keys = {
+        "nautilus": ("n_live", "n_batch", "f_live", "n_eff", "n_like_max", "seed"),
+        "nss": (
+            "n_live",
+            "num_delete",
+            "num_mcmc_steps",
+            "termination",
+            "chunk_size",
+            "checkpoint_interval",
+            "seed",
+        ),
+    }[sampler]
+    out = {}
+    for key in keys:
+        value = getattr(search, key, None)
+        if isinstance(value, float) and not math.isfinite(value):
+            value = str(value)
+        out[key] = value
+    out["number_of_cores"] = getattr(search, "number_of_cores", None)
+    return out
+
+
+# --------------------------------------------------------------------------- the row
+
+
+#: What each ``work`` counter means for this setup's rows.
+WORK_DEFINITIONS = {
+    "likelihood_evaluations": (
+        "samples_info total_samples: Nautilus n_like (every likelihood call, rejected and "
+        "accepted, exploration included); af.NSS evals (every forward likelihood call of the "
+        "initial draws and the slice-sampling steps)"
+    ),
+    "gradient_evaluations": "Neither Nautilus nor af.NSS evaluates a gradient",
+    "iterations": "Not instrumented: sampler-native iterations are not a common work unit",
+    "retained_samples": "Length of PyAutoFit's returned sample list",
+    "effective_sample_size": "No common posterior ESS estimator instrumented",
+}
+
+TIMING_DEFINITIONS = {
+    "total_s": (
+        "total_wall_s: elapsed search.fit call, from a fresh process (compilation included); "
+        "excludes dataset loading, simulation and model construction"
+    ),
+    "sampling_s": "wall_s: the sampler's own clock (samples_info time)",
+    "preparation_s": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+    "initialization_s": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+}
+
+
+def results_path(root: Path, leg: Leg, config_name: str, seed: int) -> Path:
+    setup_id, host_class = split_config_name(config_name)
+    return (
+        Path(root)
+        / "results"
+        / DATASET_TYPE
+        / VARIANT
+        / INSTRUMENT
+        / "samplers"
+        / MODEL_VARIANT
+        / leg.directory
+        / "explicit"
+        / setup_id
+        / f"seed_{seed}"
+        / f"{row_stem('search', host_class)}.json"
+    )
+
+
+def target_id(seed: int) -> str:
+    """Shared by every leg of one seed: same dataset, model and seed, any sampler or host."""
+    return f"{INSTRUMENT}/{DATASET_TYPE}_{VARIANT}/seed{seed}"
+
+
+def model_id(model) -> str:
+    """``sha256:`` of ``model.dict()`` with its prior ids renumbered by first appearance.
+
+    Prior ids come from a process-wide counter, so the raw dict differs between two builds of
+    the same model; the renumbering keeps which parameters share a prior (the MGE bases share
+    one centre and ellipticity) and drops the counter.
+    """
+    ids: dict = {}
+
+    def canonical(value):
+        if isinstance(value, dict):
+            out = {}
+            for key in sorted(value):
+                item = value[key]
+                if key == "id" and isinstance(item, int):
+                    out[key] = ids.setdefault(item, len(ids))
+                else:
+                    out[key] = canonical(item)
+            return out
+        if isinstance(value, list):
+            return [canonical(v) for v in value]
+        return value
+
+    text = json.dumps(canonical(model.dict()), sort_keys=True)
+    return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
+
+
+def truths_from(model) -> dict:
+    """Every free parameter's true value, keyed by its dotted path."""
+    from slam._core import posterior_path
+
+    return {posterior_path(n): v for n, v in zip(model.all_names, truth_vector(model))}
+
+
+def _jsonable(value):
+    if isinstance(value, dict):
+        return {str(k): _jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v) for v in value]
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if value is None or isinstance(value, (str, int, bool)):
+        return value
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def _float(value):
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def diagnostics(af, result, model, analysis) -> dict:
+    """Posterior, evidence, likelihood and work fields of a completed fit."""
+    from slam._core import posterior_from_result, posterior_path
+
+    samples = result.samples
+    info = samples.samples_info or {}
+    evals = info.get("total_samples")
+    out = {
+        "wall_s": _float(info.get("time")),
+        "likelihood_evals": int(evals) if evals is not None else None,
+        "log_evidence": _float(info.get("log_evidence")),
+        "log_evidence_err": _float(info.get("log_evidence_error")),
+        "max_log_likelihood": float(samples.max_log_likelihood_sample.log_likelihood),
+        "max_likelihood_parameters": {
+            posterior_path(name): float(value)
+            for name, value in zip(samples.names, samples.max_log_likelihood(as_instance=False))
+        },
+        "posterior": posterior_from_result(af, result),
+        "work": {
+            "likelihood_evaluations": int(evals) if evals is not None else None,
+            "gradient_evaluations": 0,
+            "iterations": None,
+            "iterations_reason": WORK_DEFINITIONS["iterations"],
+            "retained_samples": len(samples.sample_list),
+            "effective_sample_size": None,
+            "effective_sample_size_reason": WORK_DEFINITIONS["effective_sample_size"],
+            "definitions": WORK_DEFINITIONS,
+        },
+    }
+    if out["log_evidence_err"] is None:
+        out["log_evidence_err_note"] = "Not reported by the sampler"
+    if evals is None:
+        out["work"]["likelihood_evaluations_reason"] = "samples_info has no total_samples"
+    return out
+
+
+def log_likelihood_at_truth(model, analysis) -> float | None:
+    """The likelihood of the true model, outside the timed fit."""
+    try:
+        instance = model.instance_from_vector(vector=truth_vector(model))
+        return _float(analysis.log_likelihood_function(instance=instance))
+    except Exception as exc:  # never costs the row
+        print(f"  log_likelihood_at_truth failed: {type(exc).__name__}: {exc}")
+        return None
+
+
+def write_row(path: Path, row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(_jsonable(row), indent=2, sort_keys=True, allow_nan=False) + "\n")
+
+
+# --------------------------------------------------------------------------- resuming a leg
+
+#: af.NSS's resume state, under ``<fit folder>/files/search_internal/`` (PyAutoFit
+#: ``autofit/non_linear/search/nest/nss/search.py``).
+NSS_CHECKPOINT = "nss_checkpoint.pkl"
+
+#: The scan submit's ``--time``: the fallback basis for an earlier segment's wall.
+SEGMENT_LIMIT_S = 12 * 3600
+
+RESUMED_TIMING_NOTE = (
+    "RESUMED from an af.NSS checkpoint: not a clean timing. af.NSS's sampler clock "
+    "(samples_info time) restarts at the resume, so wall_s is this segment's clock plus the "
+    "earlier segment(s)' wall as estimated in segments (basis given there; the iterations after "
+    "the last checkpoint of a killed segment are lost and redone); the resumed segment also "
+    "recompiles. likelihood_evals, the dead points, log Z and the posterior are cumulative over "
+    "segments. log Z, max log L and mode recovery are valid; wall_s and wall_s / "
+    "likelihood_evals are not comparable with an unresumed leg."
+)
+
+
+def refuse_existing(row_path: Path, output_dir: Path, *, resume: bool) -> None:
+    """Refuse to overwrite a timed leg. Without ``resume`` an existing row *or* output folder
+    refuses; with it only a row does (the output folder is what is resumed)."""
+    if not resume:
+        if row_path.exists() or output_dir.exists():
+            # A timed leg is never resumed (a resumed Nautilus clock reads 3-4x high) nor overwritten.
+            raise SystemExit(
+                f"{row_path.relative_to(ROOT)} or {output_dir.relative_to(ROOT)} already exists: "
+                "move it aside to rerun this leg fresh"
+            )
+        return
+    if row_path.exists():
+        raise SystemExit(
+            f"--resume: {row_path.relative_to(ROOT)} already exists: a resumed segment never "
+            "overwrites a row"
+        )
+    if not output_dir.exists():
+        raise SystemExit(
+            f"--resume: {output_dir.relative_to(ROOT)} does not exist: nothing to resume "
+            "(run without --resume)"
+        )
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text()
+    except OSError:
+        return None
+
+
+def earlier_segment(fit_dir: Path, *, is_complete: bool) -> dict:
+    """What the killed segment left in its fit folder, read before the resumed fit rewrites it,
+    and its wall as an explicit estimate with its basis.
+
+    ``fit_dir`` is the search's ``paths.output_path`` (``<output_dir>/nss/<identifier>``). Refuses
+    (``SystemExit``) when there is no checkpoint there (af.NSS would start fresh: a different
+    identifier, or a segment killed before its first checkpoint) or the fit is complete.
+
+    The estimate, in order of preference:
+
+    - ``checkpoint_mtime - .start_time``: the search's start (``files/.start_time``, written by
+      the fit's ``Timer`` at the segment's start and kept on resume) to the last checkpoint
+      write. It includes the segment's start-up and compile and excludes the iterations after
+      the last checkpoint (lost, and redone by the resumed segment).
+    - ``status.json`` ``resources.wall_s``: the attempt's wall at its last status write.
+    - the submit's ``--time`` (12 h), a ceiling.
+    """
+    if is_complete:
+        raise SystemExit(
+            f"--resume: {fit_dir.relative_to(ROOT)} is a completed fit: nothing to resume"
+        )
+    checkpoint = fit_dir / "files" / "search_internal" / NSS_CHECKPOINT
+    if not checkpoint.exists():
+        found = sorted(p.relative_to(ROOT).as_posix() for p in fit_dir.parent.rglob(NSS_CHECKPOINT))
+        raise SystemExit(
+            f"--resume: no {checkpoint.relative_to(ROOT)}: af.NSS would start fresh, not resume "
+            f"(checkpoints under {fit_dir.parent.relative_to(ROOT)}: {found or 'none'})"
+        )
+    checkpoint_mtime = checkpoint.stat().st_mtime
+    start_time = _float(_read_text(fit_dir / "files" / ".start_time"))
+    status_text = _read_text(Path(f"{fit_dir}.status.json"))
+    try:
+        status = json.loads(status_text) if status_text else {}
+    except json.JSONDecodeError:
+        status = {}
+    status_wall = _float((status.get("resources") or {}).get("wall_s"))
+
+    def iso(epoch):
+        if epoch is None:
+            return None
+        return datetime.fromtimestamp(epoch, UTC).isoformat().replace("+00:00", "Z")
+
+    segment = {
+        "segment": 1,
+        "measured": False,
+        "checkpoint_written_at": iso(checkpoint_mtime),
+        "search_started_at": iso(start_time),
+        "status": {k: status.get(k) for k in ("state", "attempt", "job", "started", "updated")}
+        | {"resources_wall_s": status_wall},
+    }
+    if start_time is not None and checkpoint_mtime > start_time:
+        segment["wall_s"] = checkpoint_mtime - start_time
+        segment["wall_s_basis"] = (
+            "estimate: last nss_checkpoint.pkl write minus files/.start_time (the search's "
+            "start, kept on resume): start-up and compile included, the iterations after the "
+            "last checkpoint (lost, redone in the next segment) excluded"
+        )
+    elif status_wall is not None:
+        segment["wall_s"] = status_wall
+        segment["wall_s_basis"] = (
+            "estimate: the earlier attempt's status.json resources.wall_s at its last status "
+            "write (files/.start_time unreadable)"
+        )
+    else:
+        segment["wall_s"] = float(SEGMENT_LIMIT_S)
+        segment["wall_s_basis"] = (
+            "estimate: the submit's --time (12 h), a ceiling; neither files/.start_time nor "
+            "status.json recorded the earlier segment's wall"
+        )
+    return segment
+
+
+def resumed_fields(earlier: dict, environ) -> dict:
+    """The row fields a resumed segment adds before its fit: the flags and both segments."""
+    return {
+        "resumed": True,
+        "timing_comparable": False,
+        "timing_note": RESUMED_TIMING_NOTE,
+        "segments": [
+            earlier,
+            {
+                "segment": 2,
+                "measured": True,
+                "slurm_job_id": environ.get("SLURM_JOB_ID"),
+                "slurm_array_job_id": environ.get("SLURM_ARRAY_JOB_ID"),
+                "slurm_array_task_id": environ.get("SLURM_ARRAY_TASK_ID"),
+                "wall_s": None,
+                "wall_s_basis": "af.NSS samples_info time of this segment (its own clock)",
+                "total_wall_s": None,
+            },
+        ],
+    }
+
+
+def finish_resumed_timing(row: dict) -> None:
+    """After the resumed fit: record this segment's clocks and make ``wall_s`` the explicit sum
+    of the segments (the earlier one an estimate), keeping this segment's own clock too."""
+    current = row["segments"][-1]
+    current["wall_s"] = row.get("wall_s")
+    current["total_wall_s"] = row.get("total_wall_s")
+    walls = [segment.get("wall_s") for segment in row["segments"]]
+    if all(isinstance(w, (int, float)) for w in walls):
+        row["wall_s_segment"] = current["wall_s"]
+        row["wall_s"] = float(sum(walls))
+        row["wall_s_estimated"] = True
+        row["wall_s_note"] = (
+            "sum of segments[].wall_s: this segment's af.NSS clock plus the earlier segment's "
+            "estimated wall (see its wall_s_basis); not comparable with an unresumed leg"
+        )
+
+
+# --------------------------------------------------------------------------- the CLI
+
+
+def parse_args(argv, sampler):
+    legs = [name for name, leg in LEGS.items() if leg.sampler == sampler]
+    parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
+    parser.add_argument("--leg", required=True, choices=legs, help="the run, from LEGS")
+    parser.add_argument("--seed", type=int, default=SEED, help="sampler seed (N = 15: 1)")
+    parser.add_argument("--hardware-id", default=None, help="override the leg's hardware id")
+    parser.add_argument(
+        "--local",
+        action="store_true",
+        help="laptop pilot: the leg's backend on this machine (jax_gpu -> jax_cpu)",
+    )
+    parser.add_argument(
+        "--cores",
+        type=int,
+        default=None,
+        help="override the leg's number_of_cores (laptop pilots only)",
+    )
+    parser.add_argument(
+        "--pilot-max-calls",
+        type=int,
+        default=None,
+        help="pilot: Nautilus n_like_max / af.NSS one outer iteration; the row goes under output/",
+    )
+    parser.add_argument(
+        "--validate-only", action="store_true", help="build everything, fit nothing"
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help=(
+            "af.NSS only: resume a killed leg from its checkpoint in the existing output folder "
+            "(the row is flagged resumed, timing not comparable)"
+        ),
+    )
+    args = parser.parse_args(argv)
+    if args.resume and sampler != "nss":
+        parser.error("--resume is for af.NSS legs only (a resumed Nautilus clock reads 3-4x high)")
+    if args.resume and args.pilot_max_calls is not None:
+        parser.error("--resume is for timed legs, not pilots")
+    if (args.local or args.cores is not None) and args.pilot_max_calls is None:
+        parser.error("--local / --cores are for pilots only: pass --pilot-max-calls")
+    if args.pilot_max_calls is not None and args.pilot_max_calls <= 0:
+        parser.error("--pilot-max-calls must be positive")
+    return args
+
+
+def resolve_leg(args) -> tuple[Leg, str]:
+    """The leg as it runs here, and its config name."""
+    leg = LEGS[args.leg]
+    config_name = leg.config_name
+    if args.local:
+        fields = parse_config_name(config_name)
+        backend = LOCAL_BACKEND[fields.backend]
+        config_name = f"local_{backend}_{fields.inversion}_{fields.precision}"
+    hardware_id = args.hardware_id or ("laptop" if args.local else leg.hardware_id)
+    cores = args.cores if args.cores is not None else leg.number_of_cores
+    leg = replace(leg, number_of_cores=cores, hardware_id=hardware_id)
+    return leg, config_name
+
+
+def set_environment(backend: str, cores: int) -> dict:
+    """The backend's environment (``slam._core.set_backend_env``), plus one numba thread per
+    worker on a numba leg. Must run before ``import autolens``."""
+    from slam._core import set_backend_env
+
+    env = set_backend_env(backend, cores)
+    if backend == "numba_cpu":
+        os.environ.update(NUMBA_WORKER_THREADS)
+        env.update(NUMBA_WORKER_THREADS)
+    return env
+
+
+def run_search(argv=None, *, sampler: str) -> int:
+    args = parse_args(argv, sampler)
+    leg, config_name = resolve_leg(args)
+    fields = parse_config_name(config_name)
+    env = set_environment(fields.backend, leg.number_of_cores)
+
+    from autonerves import jax_wrapper  # noqa: F401
+
+    if os.environ.get("AUTOLENS_INFERENCE_SMOKE") == "1":
+        print(f"[smoke] {sampler} / {leg.name}: imports + module setup OK; exiting.")
+        return 0
+
+    import autofit as af
+    import autolens as al
+    from slam._core import library_revisions_or_note, release_pin_from, slurm_job_id_from
+
+    af.conf.instance.push(new_path=ROOT / "config", output_path=ROOT / "output")
+    pilot = args.pilot_max_calls is not None
+    setup_id, host_class = split_config_name(config_name)
+    results_root = ROOT / "output" / "autolens" / "pilot" if pilot else ROOT
+    row_path = results_path(results_root, leg, config_name, args.seed)
+    run_segment = f"{leg.directory}/{setup_id}/seed_{args.seed}"
+    path_prefix = f"autolens/samplers/{DATASET_TYPE}/{VARIANT}/{INSTRUMENT}/{run_segment}"
+    if pilot:
+        path_prefix = f"autolens/pilot/samplers/{DATASET_TYPE}/{VARIANT}/{INSTRUMENT}/{run_segment}"
+    output_dir = ROOT / "output" / path_prefix
+
+    dataset, data_path = load_masked(ROOT)
+    model = build_model_realistic()
+    if model.prior_count != FREE_PARAMETERS:
+        raise ValueError(f"expected {FREE_PARAMETERS} free parameters, got {model.prior_count}")
+    use_jax = fields.backend != "numba_cpu"
+    analysis = al.AnalysisImaging(dataset=dataset, use_jax=use_jax)
+    search = make_search(
+        af, leg, path_prefix=path_prefix, seed=args.seed, pilot_max_calls=args.pilot_max_calls
+    )
+    print(
+        f"  {sampler} / {leg.name}: config {config_name}, n_live {leg.n_live}, "
+        f"settings {leg.nss_settings if sampler == 'nss' else NAUTILUS_SETTINGS}, cores {leg.number_of_cores}, use_jax {use_jax}, free parameters {model.prior_count}, "
+        f"pilot {args.pilot_max_calls}"
+    )
+    if args.validate_only:
+        for path, prior in prior_table(model):
+            print(f"    {path:60s} {prior}")
+        print(f"  validated; no fit. Row would be {row_path.relative_to(ROOT)}")
+        return 0
+    if not pilot:
+        refuse_existing(row_path, output_dir, resume=args.resume)
+    earlier = None
+    if args.resume:
+        # The fit folder af.NSS will use: the identifier of this search and model, as fit sets it.
+        search.paths.model = model
+        fit_dir = Path(search.paths.output_path)
+        earlier = earlier_segment(fit_dir, is_complete=search.paths.is_complete)
+        print(
+            f"  RESUMED SEGMENT: af.NSS continues from {fit_dir.relative_to(ROOT)}/files/"
+            f"search_internal/{NSS_CHECKPOINT} (written {earlier['checkpoint_written_at']}); "
+            f"earlier segment ~{earlier['wall_s']:.0f} s ({earlier['wall_s_basis']}). "
+            "The row is flagged resumed; its timing is not comparable."
+        )
+
+    revisions, revisions_note = library_revisions_or_note(ROOT)
+    row = {
+        "schema_version": 2,
+        "target": target_id(args.seed),
+        "dataset_class": DATASET_TYPE,
+        "instrument": INSTRUMENT,
+        "variant": VARIANT,
+        "likelihood": {"dataset_type": DATASET_TYPE, "variant": VARIANT},
+        "model_variant": MODEL_VARIANT,
+        "dataset_id": dataset_id(data_path),
+        "dataset_id_basis": "sha256 of data.fits, noise_map.fits and psf.fits bytes, in order",
+        "model": model_id(model),
+        "model_description": (
+            "build_model_realistic: the parameters of autolens_profiling galaxy_group.build_model('multi_galaxy_hard', 'mge') (3423ed02), "
+            "3 x (MGE 20 linear Gaussians + PowerLaw), ExternalShear, 2 x MGE 20 Gaussians; "
+            "40 free parameters; library-default priors except sigma 0.1 Gaussian lens centres "
+            "(human decision 2026-12-02)"
+        ),
+        "free_parameters": model.prior_count,
+        "prior_policy": PRIOR_POLICY,
+        "pipeline": "search",
+        "sampler": sampler,
+        "leg": leg.name,
+        "search_settings": search_settings(search, sampler),
+        "n_live": leg.n_live,
+        "n_batch": NAUTILUS_SETTINGS["n_batch"] if sampler == "nautilus" else None,
+        "settings_source": (
+            "Science/development/galilean_ns galilean_ns_mge.py and hpc/batch_gpu/"
+            "submit_mge_{nautilus,a100} (the N = 15 comparison, 2026-12-02)"
+        ),
+        "config_name": config_name,
+        "backend": fields.backend,
+        "inversion": fields.inversion,
+        "precision": fields.precision,
+        "use_jax": use_jax,
+        "analysis_settings": "library default al.Settings (as the N = 15 build_analysis)",
+        "cores": leg.number_of_cores,
+        "environment_exports": env,
+        "seed": args.seed,
+        "test_mode": bool(os.environ.get("PYAUTO_TEST_MODE")),
+        "pilot": pilot,
+        "pilot_max_calls": args.pilot_max_calls,
+        "version": getattr(al, "__version__", None),
+        "library_revisions": revisions,
+        "release_pin": release_pin_from(os.environ),
+        "host": socket.gethostname(),
+        "slurm_job_id": slurm_job_id_from(os.environ),
+        "slurm_array_job_id": os.environ.get("SLURM_ARRAY_JOB_ID"),
+        "slurm_array_task_id": os.environ.get("SLURM_ARRAY_TASK_ID"),
+        "experiment_protocol": EXPERIMENT_PROTOCOL,
+        "initialization": {
+            "mode": "cold",
+            "recipe": "Draw from the model's priors; no earlier run's information",
+            "sources": [],
+        },
+        "environment": {
+            "hardware_id": leg.hardware_id,
+            "compilation": "cold",
+            "cache": "unknown",
+            "cache_reason": "Not independently measured; operator did not declare state",
+        },
+        "preparation_s": None,
+        "preparation_s_reason": TIMING_DEFINITIONS["preparation_s"],
+        "initialization_s": None,
+        "initialization_s_reason": TIMING_DEFINITIONS["initialization_s"],
+        "timing_definitions": TIMING_DEFINITIONS,
+        "measured_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "completed": False,
+        "status": "incomplete",
+        "output_path": output_dir.relative_to(ROOT).as_posix(),
+    }
+    if revisions_note:
+        row["library_revisions_note"] = revisions_note
+    if leg.name in {scan.name for scan in NSS_SCAN_LEGS}:
+        row["settings_scan"] = (
+            "af.NSS settings scan (autolens_profiling#540): n_live, num_delete and "
+            "num_mcmc_steps varied from the baseline leg a100_nss_live500; every other "
+            "setting the baseline's"
+        )
+    if pilot:
+        row["status_note"] = "PILOT: capped run, never a result (written under output/)"
+    if earlier is not None:
+        row.update(resumed_fields(earlier, os.environ))
+    try:
+        from _inference_cli import device_info_dict
+
+        row["device"] = device_info_dict()
+    except Exception as exc:
+        row["device"] = {"error": f"{type(exc).__name__}: {exc}"}
+
+    start = time.perf_counter()
+    try:
+        result = search.fit(model=model, analysis=analysis)
+    except BaseException as exc:
+        row["total_wall_s"] = time.perf_counter() - start
+        row["status"] = f"failed: {type(exc).__name__}: {exc}"
+        if earlier is not None:
+            finish_resumed_timing(row)
+        write_row(row_path, row)
+        raise
+    row["total_wall_s"] = time.perf_counter() - start
+    row.update(completed=True, status="complete")
+    try:
+        row.update(diagnostics(af, result, model, analysis))
+        row["truths"] = truths_from(model)
+        row["log_likelihood_at_truth"] = log_likelihood_at_truth(model, analysis)
+    except Exception as exc:  # the fit completed; a diagnostics failure never costs the row
+        row["status"] = f"complete; diagnostics failed: {type(exc).__name__}: {exc}"
+    if earlier is not None:
+        finish_resumed_timing(row)
+    write_row(row_path, row)
+    print(
+        f"  {row['status']}: wall {row.get('wall_s')} s (fit {row['total_wall_s']:.1f} s), "
+        f"evals {row.get('likelihood_evals')}, log Z {row.get('log_evidence')}, "
+        f"max log L {row.get('max_log_likelihood')} -> {row_path.relative_to(ROOT)}"
+    )
+    return 0

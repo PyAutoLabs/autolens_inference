@@ -21,8 +21,13 @@ instrument (decision D2 on the profiling campaign page).
   source.
 - ``group`` at ``euclid`` (0.1"/px, 250 x 250, 7.5" mask): one main lens (SersicSph +
   IsothermalSph), two extra galaxies (SersicSph + dPIEMassSph), a SersicCore source.
+- ``multi_galaxy_hard`` at ``hst`` (the ``multi_galaxy`` grid, PSF, exposure, sky and mask;
+  autolens_profiling#540, vendored from that repo's commit 3423ed02): three lenses at z = 0.5
+  (Sersic light + PowerLaw mass), an external shear and two SersicCore sources at z = 1.0. No
+  extra galaxy and no noise scaling. :data:`TRUTH` holds its true parameters, which the
+  sampler setup's narrow priors also sit on (``searches/_multi_galaxy_hard.py``).
 
-The two CLIs are ``group.py`` and ``multi_galaxy.py`` beside this module (the script name is the
+The CLIs ``group.py``, ``multi_galaxy.py`` and ``multi_galaxy_hard.py`` are ``group.py`` and ``multi_galaxy.py`` beside this module (the script name is the
 dataset type, as ``_inference_cli.auto_simulate_if_missing`` requires).
 """
 
@@ -34,7 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 #: The dataset types this module builds.
-DATASET_TYPES = ("multi_galaxy", "group")
+DATASET_TYPES = ("multi_galaxy", "group", "multi_galaxy_hard")
 
 
 @dataclass(frozen=True)
@@ -114,6 +119,51 @@ SPECS = {
             'instruments/imaging.py euclid (21x21, sigma 0.1")'
         ),
     ),
+    "multi_galaxy_hard": DatasetSpec(
+        dataset_type="multi_galaxy_hard",
+        instrument="hst",
+        pixel_scale=0.05,
+        shape_native=(200, 200),
+        mask_radius=3.0,
+        psf_shape=(21, 21),
+        psf_sigma=0.05,
+        exposure_time=900.0,
+        background_sky_level=0.1,
+        noise_seed=1,
+        main_lens_centres=((0.6, 0.4), (-0.7, -0.3), (0.2, -1.1)),
+        provenance=(
+            'autolens_profiling#540: the multi_galaxy hst setup (grid 200x200 at 0.05", exposure '
+            '900 s, sky 0.1, 3.0" mask, radial-bin over-sampling on every lens) with three '
+            "PowerLaw lenses and two SersicCore sources at one redshift; no extra galaxy, no noise "
+            'scaling; PSF from instruments/imaging.py hst (21x21, sigma 0.05")'
+        ),
+    ),
+}
+
+#: The true parameters of ``multi_galaxy_hard`` (autolens_profiling ``galaxy_group.TRUTH``,
+#: commit 3423ed02, unchanged): ``(centre, einstein_radius, axis_ratio, angle)`` per lens, the
+#: PowerLaw ``lens_slopes``, the lens light ellipticity ``lens_light_ell`` (the model's light
+#: priors sit on it) and Sersic ``lens_light`` (axis_ratio, angle, intensity, effective_radius,
+#: sersic_index), the shear ``(gamma_1, gamma_2)``, and each source's ``(centre, axis_ratio,
+#: angle)`` with its SersicCore ``source_light`` (intensity, effective_radius, sersic_index).
+TRUTH = {
+    "multi_galaxy_hard": {
+        "lenses": [
+            ((0.6, 0.4), 1.0, 0.85, 45.0),
+            ((-0.7, -0.3), 0.7, 0.8, 120.0),
+            ((0.2, -1.1), 0.5, 0.9, 10.0),
+        ],
+        "lens_slopes": (2.1, 1.95, 2.0),
+        "lens_light_ell": [(0.8, 45.0), (0.7, 120.0), (0.85, 10.0)],
+        "lens_light": [
+            (0.8, 45.0, 1.2, 0.6, 4.0),
+            (0.7, 120.0, 1.0, 0.5, 3.0),
+            (0.85, 10.0, 0.8, 0.35, 2.5),
+        ],
+        "shear": (0.04, -0.03),
+        "sources": [((0.05, 0.0), 0.8, 60.0), ((-0.2, -0.45), 0.65, 150.0)],
+        "source_light": [(3.0, 0.15, 1.0), (2.0, 0.1, 1.5)],
+    },
 }
 
 #: The instrument each dataset type is measured on (decision D2).
@@ -227,6 +277,52 @@ def truth_galaxies(dataset_type: str):
             ),
         )
         return [lens_0, *extras, source], []
+
+    if dataset_type == "multi_galaxy_hard":
+        truth = TRUTH["multi_galaxy_hard"]
+        lenses = []
+        for (centre, einstein_radius, axis_ratio, angle), slope, light in zip(
+            truth["lenses"], truth["lens_slopes"], truth["lens_light"]
+        ):
+            light_q, light_angle, intensity, effective_radius, sersic_index = light
+            lenses.append(
+                al.Galaxy(
+                    redshift=0.5,
+                    bulge=al.lp.Sersic(
+                        centre=tuple(centre),
+                        ell_comps=al.convert.ell_comps_from(axis_ratio=light_q, angle=light_angle),
+                        intensity=intensity,
+                        effective_radius=effective_radius,
+                        sersic_index=sersic_index,
+                    ),
+                    mass=al.mp.PowerLaw(
+                        centre=tuple(centre),
+                        ell_comps=al.convert.ell_comps_from(axis_ratio=axis_ratio, angle=angle),
+                        einstein_radius=einstein_radius,
+                        slope=slope,
+                    ),
+                )
+            )
+        sources = [
+            al.Galaxy(
+                redshift=1.0,
+                bulge=al.lp.SersicCore(
+                    centre=tuple(centre),
+                    ell_comps=al.convert.ell_comps_from(axis_ratio=q, angle=angle),
+                    intensity=intensity,
+                    effective_radius=effective_radius,
+                    sersic_index=sersic_index,
+                ),
+            )
+            for (centre, q, angle), (intensity, effective_radius, sersic_index) in zip(
+                truth["sources"], truth["source_light"]
+            )
+        ]
+        gamma_1, gamma_2 = truth["shear"]
+        field = al.MassField(
+            redshift=0.5, shear=al.mp.ExternalShear(gamma_1=gamma_1, gamma_2=gamma_2)
+        )
+        return [*lenses, *sources], [field]
 
     raise KeyError(dataset_type)
 

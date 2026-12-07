@@ -1,0 +1,22 @@
+{
+  "what": "GalileanNS fit of the N = 40 multi_galaxy_hard/mge/hst cell (autolens_profiling#540, phase 4)",
+  "summary_file": "summary_a100_latent.json",
+  "summary_copied_verbatim_from": "euclid_jump:/mnt/ral/jnightin/development/galilean_ns/output/mgh40/summary_a100_latent.json",
+  "summary_written_at": "2026-12-04T01:56 (RAL file mtime)",
+  "slurm_job_id": "419786",
+  "partition": "gpu (A100)",
+  "kernel_folder": "Science/development/galilean_ns (C:\\Users\\Jammy\\Workspace\\Science\\development\\galilean_ns on the human's laptop)",
+  "kernel_committed": false,
+  "kernel_committed_note": "Human decision 2026-12-02 (PyAutoMind active/multi_galaxy_hard_n40_cell.md): the GalileanNS kernel stays uncommitted in that folder until the colleague agrees; only this summary JSON is committed here.",
+  "kernel_files_sha256": {
+    "galilean_ns_mgh40.py": "697a9578177b52850f3b8868e52b10e01d9303f7d1cf2a84de716852b3377ef7",
+    "_gmc_kernel.py": "9ac7ff96d0bdcae051e0c00ee803a632ccdd450e0837832401a827b0b8fbb14f",
+    "search.py": "3fb86bd2b010f4fa5e178fb2f86a731691ac736557d63c2f1b4f7270cde23b96",
+    "hpc/batch_gpu/submit_mgh40_a100": "61956acb212f1651313616c3ff30f893d63fe27299568af9b2b0e697822e084f"
+  },
+  "kernel_files_sha256_note": "Hashed 2026-12-07; the laptop folder and the RAL copy that ran job 419786 (/mnt/ral/jnightin/development/galilean_ns) are identical.",
+  "dataset_and_model": "Imported from this repository at commit 1108b6b (summary inference_commit): the same dataset (dataset_id sha256:4c8dcc58...) and the same realistic-prior N = 40 model as the af.NSS and Nautilus rows under results/multi_galaxy_hard/mge/hst/samplers/.",
+  "settings": "n_live 500, num_delete 50, num_inner_steps 10, latent sample space, seed 1 (summary args)",
+  "exported_by_inference_summary": false,
+  "exported_by_inference_summary_note": "results/misc/ is outside the export_inference_summary.py source scope (only results/misc/experiments/ is scanned) and this file is not a search.json row; the result is recorded here and in wiki/project/state.md."
+}

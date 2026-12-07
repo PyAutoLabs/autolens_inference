@@ -1,0 +1,95 @@
+#!/bin/bash -l
+#
+# multi_galaxy_hard (N = 40) MGE sampler setup, Nautilus on one A100 per arm
+# (autolens_profiling#540, phase 3). The N = 15 comparison's Nautilus legs, with only the model
+# and the dataset changed (Science/development/galilean_ns, job 418937, submit_mge_nautilus):
+# JAX likelihood vmapped in batches of n_batch=100, number_of_cores=1, seed 1, 8 CPUs.
+#
+#   array task 0: leg a100_nautilus_live150
+#   array task 1: leg a100_nautilus_live500
+#
+# Branch code runs from a worktree (AP_ROOT, below), libraries from the 2026.12.1.1 pin the
+# phase-2 profiling cell ran on. Submit from hpc/batch_gpu/ on the login node:
+#
+#   sbatch --no-requeue --export=ALL,AP_ROOT=<worktree> submit_multi_galaxy_hard_mge_nautilus_jax_gpu_dense
+#
+# --no-requeue: these are timing legs; a requeued or resumed Nautilus clock reads 3-4x high
+# (RAL 414362, 414392), so a killed arm is rerun fresh, never resumed. The leaf refuses an
+# existing row or output folder for the same reason.
+#
+# WALL-BASIS: — one row per cell this submit runs. See ../../scripts/misc/wall/README.md.
+#   Nothing measured on this cell.
+#   Priors are realistic (library defaults; sigma 0.1" lens centres; human decision
+#   2026-12-02), as at N = 15, so the N = 15 call counts are the base.
+#   Evaluations: the N = 15 A100 runs' actual counts (n_live 500: 104.6k; n_live 150: 50.8k)
+#   scaled by (40/15)^1.637 = 4.98 (the wall model's dimension law): 521k and 253k, doubled for
+#   the three-lens extrapolation: 1.04M and 506k (the wall model's absolute law gives 955k for
+#   n_live 500). Per evaluation: FLOOR_S 14 ms + the profiled A100 vmapped per-call 1.13 ms
+#   (autolens_profiling 419756) = 15.1 ms, 2.5x N = 15's measured 6.1 ms per evaluation.
+#   n_live 500: 1.04M * 15.1 ms = 15,700 s (4.4 h); n_live 150: 7,640 s. 3x floor: 47,100 s;
+#   --time (16 h, partition limit 27 days) leaves 3.6x. The probe is task 0 (n_live 150, ~2x
+#   shorter): read its row (wall_s, likelihood_evals) before trusting task 1's budget.
+#   cell: multi_galaxy_hard/mge/samplers/nautilus  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 15700  headroom: 3.6
+#
+#SBATCH -J mgh_nautilus_jax_gpu_dense
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64gb
+#SBATCH --time=16:00:00
+#SBATCH --array=0-1
+#SBATCH -o output/output.%A_%a.out
+#SBATCH -e error/error.%A_%a.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=james.w.nightingale@durham.ac.uk
+
+export AP_ROOT=${AP_ROOT:-/mnt/ral/jnightin/inference/autolens_inference}
+
+# The release pin: exported BEFORE activate.sh, which reads PYAUTO_LIB_BASE.
+export PYAUTO_LIB_BASE=/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1
+export PYAUTO_RELEASE_PIN=2026.12.1.1
+source $AP_ROOT/activate.sh
+
+for repo in PyAutoNerves PyAutoFit PyAutoArray PyAutoGalaxy PyAutoLens; do
+    tag=$(git -C "$PYAUTO_LIB_BASE/$repo" describe --tags --exact-match HEAD 2>/dev/null || echo none)
+    if [ "$tag" != "$PYAUTO_RELEASE_PIN" ]; then
+        echo "ERROR: $PYAUTO_LIB_BASE/$repo is at $tag, not $PYAUTO_RELEASE_PIN. Refusing to run." >&2
+        exit 5
+    fi
+done
+
+# JAX_PLATFORMS and JAX_ENABLE_X64 are exported EXPLICITLY, never inherited: without the
+# first, this job can silently fall back to CPU and report a "GPU" wall clock that is
+# nothing of the kind; without the second, an fp64 config runs in fp32.
+export JAX_PLATFORM_NAME=cuda
+export JAX_PLATFORMS=cuda,cpu
+export XLA_PYTHON_CLIENT_PREALLOCATE=false
+export JAX_ENABLE_X64=True
+
+# NPROC throttles JAX's CPU thread pool. Unset, this job takes the whole node.
+export NPROC=$SLURM_CPUS_PER_TASK
+
+# Proof of what the job actually got.
+nvidia-smi
+
+LEGS=(a100_nautilus_live150 a100_nautilus_live500)
+LEG=${LEGS[$SLURM_ARRAY_TASK_ID]}
+SAMPLER=nautilus
+
+echo "=========================================="
+date
+hostname
+echo "Cell:       multi_galaxy_hard/mge/samplers/$SAMPLER"
+echo "Leg:        $LEG (array task $SLURM_ARRAY_TASK_ID)"
+echo "Config:     hpc_a100_jax_gpu_dense_fp64"
+echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
+echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
+
+cd $AP_ROOT
+
+python3 scripts/multi_galaxy_hard/mge/samplers/${SAMPLER}.py --leg $LEG
+
+echo "Finished."
+date

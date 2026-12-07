@@ -669,3 +669,55 @@ longer limits: **414639** multi_dataset (3-06:00:00), **414640** multi_galaxy de
 **Not measured in this PR:** multi_dataset/delaunay numba CPU, multi_galaxy/delaunay numba CPU and
 multi_galaxy/mge JAX CPU (reruns pending); datacube/delaunay numba CPU and interferometer/rectangular
 numba seed 1 (stalled, cancelled; see the 11-06 entry).
+
+### 2026-12-07 — N = 40 sampler comparison: af.NSS needs more slice steps, Nautilus does not scale
+
+**What ran.** One target: `multi_galaxy_hard/mge/hst`, the N = 40 cell (3 lenses with MGE light and
+PowerLaw mass, external shear, 2 MGE sources at one redshift). The model uses realistic priors:
+library defaults, except Gaussian lens centres with sigma 0.1 arcsec (human decision 2026-12-02).
+The log likelihood at the truth is 26,338.2. RAL worktree commits `1108b6b`, `3cc161c` and `81cfda0`
+(autolens_profiling#540, phases 3 and 4). Rows are under
+`results/multi_galaxy_hard/mge/hst/samplers/default/<leg>/explicit/<setup>/seed_<n>/search.json`.
+
+| Leg (n_live / num_delete / slice steps) | Seed | Job | Mode | log Z | max log L | Sampling wall | Likelihood calls |
+|---|---:|---|---|---:|---:|---:|---:|
+| af.NSS `nss_live500` (500/50/5, baseline) | 1 | 419782 | true | 26,103.7 ± 0.8 | 26,349.1 | 12,966 s | 1.82M |
+| af.NSS `nss_live500` (G) | 2 | 419965_5 | true | 26,156.0 ± 0.5 | 26,348.8 | 10,007 s | 1.42M |
+| af.NSS `nss_live500_del250_mcmc5` (B) | 1 | 419965_1 | true | 26,097.9 ± 0.9 | 26,346.7 | 10,341 s | 1.42M |
+| af.NSS `nss_live500_del100_mcmc5` (A) | 1 | 419965_0 | timed out at 12 h, row `failed: SystemExit: 143` | — | — | — | — |
+| af.NSS `nss_live250` (C, 250/50/5) | 1 | 419965_2 | wrong | −483,474 | −483,381 | 4,856 s | 1.48M |
+| af.NSS `nss_live250_del125_mcmc5` (D) | 1 | 419965_3 | wrong | −481,840 | −481,715 | 4,293 s | 1.30M |
+| af.NSS `nss_live150_del75_mcmc5` (E) | 1 | 419965_4 | wrong | −483,317 | −483,244 | 1,769 s | 0.54M |
+| af.NSS `nss_live250_del125_mcmc40` (H) | 1 | 419965_6 | true | 26,136.0 ± 1.2 | 26,346.4 | 29,369 s | 4.44M |
+| af.NSS `nss_live500_del100_mcmc20` (I) | 1 | 419965_7 | true | 26,138.3 ± 0.7 | 26,346.7 | 34,882 s | 5.43M |
+| GalileanNS (500/50, latent) | 1 | 419786 | true | 26,145.2 ± 0.7 | 26,349.2 | 41,795 s | 11.3M gradient |
+| Nautilus `nautilus_live150`, A100 | 1 | 419780_0 | wrong | −479,257.6 | −479,009.8 | 1,889 s | 293,800 |
+| Nautilus `nautilus_live500`, A100 | 1 | 419780_1 | timed out at 16 h, row `failed: SystemExit: 143` | (−437,104 at kill) | — | — | (1.56M at kill) |
+| Nautilus `nautilus_live500`, numba CPU (`ral`, 8 cores) | 1 | 419783 | timed out at 4 days, row `failed: SystemExit: 143` | (−387,138 at kill) | — | — | (2.81M at kill) |
+
+The values in brackets for the killed Nautilus legs come from the last progress line of their SLURM
+logs (`logs/{gpu,cpu}/output/output.419780_1.out`, `output.419783.out`). They are not in the rows. The
+GalileanNS kernel is not committed (human decision 2026-12-02), so its summary JSON is committed on its
+own under `results/misc/galilean_ns_mgh40/`, with provenance naming the local folder
+`Science/development/galilean_ns`. Leg I finished without resuming. Resume job 420154 never ran, so no
+row is flagged `resumed`.
+
+**What we learned.**
+
+- **Nautilus does not scale to high N.** No Nautilus run recovered the true mode at N = 40 with
+  realistic priors. n_live 150 on the A100 completed in a wrong mode, its max log L 505,000 below the
+  truth's, with Einstein radii of about 5–6 arcsec against 0.5–1.0 arcsec. n_live 500 timed out at 16 h
+  on the A100 and at 4 days on 8 `ral` CPU cores, both still in a wrong mode. At N = 15 Nautilus
+  n_live 500 was the fastest of the three samplers.
+- **Five slice steps are unreliable for af.NSS at d = 40.** Mode-finding is a coin flip. C, D and E
+  (n_live ≤ 250) sat in a wrong mode, as did A before it timed out (interim read 2026-12-04), while the baseline, G and B found
+  the true one. Within the true mode, log Z scatters by 58 nat across seeds and settings (26,097.9 to
+  26,156.0), far beyond the quoted errors of about 0.5–0.9.
+- **More slice steps settle log Z.** H (40 steps) and I (20 steps) agree at about 26,137 (26,136.0 ± 1.2
+  and 26,138.3 ± 0.7), at 2.3–2.7 times the baseline's sampling wall.
+- **GalileanNS found the true mode, but its log Z sits about 8 nat above H and I** (26,145.2 ± 0.7),
+  outside its own quoted error. It took 41,795 s, about 1.2 times leg I.
+- Every run is judged on mode (max log L against 26,338.2 at the truth), not on wall time. A fast run
+  in a wrong mode is not a result.
+
+**Next.** autolens_profiling#544 phase 2 (the pixelized N = 40 cell) is unblocked once this PR merges.

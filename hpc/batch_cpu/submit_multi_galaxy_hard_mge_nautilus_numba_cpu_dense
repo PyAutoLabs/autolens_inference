@@ -1,0 +1,97 @@
+#!/bin/bash -l
+#
+# multi_galaxy_hard (N = 40) MGE sampler setup, Nautilus n_live 500 on one RAL CPU node
+# (autolens_profiling#540, phase 3; human scope addition 2026-12-02). Leg
+# ral_cpu_nautilus_live500: the numba likelihood (use_jax=False), eight forked Nautilus workers,
+# one per core, every worker single-threaded. It is compared with the A100 legs as NODE
+# THROUGHPUT (evaluations per second per node), never as per-call latency. Sampler settings are
+# the N = 15 Nautilus run's (n_batch 100, seed 1); only number_of_cores differs (8 workers here,
+# 1 vmapped process on the A100).
+#
+# CPU on `ral` only (human rule 2026-09-30): never `gpu`, `ral,gpu` or `gpu,ral`.
+#
+# Branch code runs from a worktree (AP_ROOT, below), libraries from the 2026.12.1.1 pin the
+# phase-2 profiling cell ran on. Submit from hpc/batch_cpu/ on the login node:
+#
+#   sbatch --no-requeue --export=ALL,AP_ROOT=<worktree> submit_multi_galaxy_hard_mge_nautilus_numba_cpu_dense
+#
+# --no-requeue: a timing leg; a requeued or resumed Nautilus clock reads 3-4x high (RAL 414362,
+# 414392). The leaf refuses an existing row or output folder: rerun fresh, never resume.
+#
+# WALL-BASIS: — one row per cell this submit runs. See ../../scripts/misc/wall/README.md.
+#   Nothing measured on this cell on RAL.
+#   Priors are realistic (library defaults; sigma 0.1" lens centres; human decision
+#   2026-12-02), as at N = 15, so the N = 15 call counts are the base.
+#   Per evaluation, from the laptop pilot (2026-12-02, 4 forked numba workers, 600 capped
+#   calls, load ~5): 90.6 s sampler wall = 151 ms per evaluation at 4 cores, a single-thread
+#   per-call of <= 151 * 4 * 0.62 = 375 ms (wall/model.py PARALLEL_EFFICIENCY[4]); at 8 cores
+#   375 / (8 * 0.55) + FLOOR_S 14 ms = 99 ms. Evaluations: N = 15's 104.6k * 4.98 = 521k,
+#   doubled for the extrapolation: 1.04M. 1.04M * 0.099 s = 103,000 s (28.6 h). 3x floor:
+#   309,000 s; --time (4 days, partition limit 27 days) leaves 3.35x. This single arm is its own
+#   probe: its .out Calls column in the first hours gives the real rate.
+#   cell: multi_galaxy_hard/mge/samplers/nautilus  device: ral_numba_cpu  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 103000  headroom: 3.35
+#
+#SBATCH -J mgh_nautilus_numba_cpu_dense
+#SBATCH --partition=ral
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=32gb
+#SBATCH --time=4-00:00:00
+#SBATCH -o output/output.%j.out
+#SBATCH -e error/error.%j.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=james.w.nightingale@durham.ac.uk
+
+export AP_ROOT=${AP_ROOT:-/mnt/ral/jnightin/inference/autolens_inference}
+
+# The release pin: exported BEFORE activate.sh, which reads PYAUTO_LIB_BASE.
+export PYAUTO_LIB_BASE=/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1
+export PYAUTO_RELEASE_PIN=2026.12.1.1
+source $AP_ROOT/activate.sh
+
+for repo in PyAutoNerves PyAutoFit PyAutoArray PyAutoGalaxy PyAutoLens; do
+    tag=$(git -C "$PYAUTO_LIB_BASE/$repo" describe --tags --exact-match HEAD 2>/dev/null || echo none)
+    if [ "$tag" != "$PYAUTO_RELEASE_PIN" ]; then
+        echo "ERROR: $PYAUTO_LIB_BASE/$repo is at $tag, not $PYAUTO_RELEASE_PIN. Refusing to run." >&2
+        exit 5
+    fi
+done
+
+export JAX_PLATFORMS=cpu
+export JAX_ENABLE_X64=True
+
+# NPROC throttles JAX's CPU thread pool. Unset, this job takes the whole node.
+export NPROC=$SLURM_CPUS_PER_TASK
+
+# PYAUTO_DISABLE_JAX is the process-wide belt to use_jax=False's braces.
+export PYAUTO_DISABLE_JAX=1
+
+# One thread per forked Nautilus worker, exported before python3 because numpy / scipy / numba
+# read them at import. NUMBA_NUM_THREADS too: OMP_NUM_THREADS does not cap numba, whose default
+# is the node's cpu_count, and numba prange must never run inside multiprocessing workers.
+export NUMBA_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export OMP_NUM_THREADS=1
+export VECLIB_MAXIMUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1
+
+LEG=ral_cpu_nautilus_live500
+SAMPLER=nautilus
+
+echo "=========================================="
+date
+hostname
+echo "Cell:       multi_galaxy_hard/mge/samplers/$SAMPLER"
+echo "Leg:        $LEG"
+echo "Config:     hpc_ral_numba_cpu_dense_fp64 ($SLURM_CPUS_PER_TASK workers)"
+echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
+echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
+
+cd $AP_ROOT
+
+python3 scripts/multi_galaxy_hard/mge/samplers/${SAMPLER}.py --leg $LEG
+
+echo "Finished."
+date

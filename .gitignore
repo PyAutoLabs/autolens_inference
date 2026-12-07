@@ -71,6 +71,7 @@ dataset/interferometer/
 dataset/point_source/
 dataset/group/
 dataset/multi_galaxy/
+dataset/multi_galaxy_hard/
 dataset/cluster/
 dataset/weak/
 
