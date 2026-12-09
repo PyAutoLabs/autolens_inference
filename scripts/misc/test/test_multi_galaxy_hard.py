@@ -8,7 +8,10 @@ setup ``multi_galaxy_hard/mge/hst`` (PyAutoInsight's dataset-family rule include
 
 from __future__ import annotations
 
+import copy
 import dataclasses
+import importlib.util
+import json
 import os
 import sys
 
@@ -412,10 +415,8 @@ def test_lens_centres_are_sigma_0p1_gaussians_on_the_observed_positions():
 
 def test_every_other_prior_is_the_broad_library_default():
     priors, _ = _priors()
-    broad = {
-        k: p for k, p in priors.items() if not (k.startswith("galaxies.lens_") and ".centre_" in k)
-    }
-    assert len(broad) == 40 - 12
+    broad = {k: p for k, p in priors.items() if ".centre_" not in k}
+    assert len(broad) == 40 - 16  # 12 lens centres + 4 source centres are informed (#79)
     for path, prior in broad.items():
         if path.endswith(("einstein_radius",)):
             assert (prior.lower_limit, prior.upper_limit) == (0.0, 8.0), path
@@ -425,9 +426,24 @@ def test_every_other_prior_is_the_broad_library_default():
             assert (prior.lower_limit, prior.upper_limit) == (-0.3, 0.3), path
         elif ".ell_comps_" in path:
             assert (prior.mean, prior.sigma) == (0.0, 0.3), path
-        else:  # source MGE centres, centre_prior_is_uniform=False as at N = 15
-            assert ".source_" in path and ".centre_" in path, path
-            assert (prior.mean, prior.sigma) == (0.0, 0.3), path
+        else:
+            pytest.fail(f"unexpected free parameter {path}")
+
+
+def test_source_centres_are_sigma_0p1_gaussians_that_tell_the_sources_apart():
+    """autolens_inference#79: identical source centre priors let the two z = 1 sources swap."""
+    priors, _ = _priors()
+    sources = gg.TRUTH["multi_galaxy_hard"]["sources"]
+    assert mgh.SOURCE_CENTRE_SIGMA == 0.1
+    for j, (centre, _q, _phi) in enumerate(sources):
+        other = sources[1 - j][0]
+        offsets = []
+        for axis in (0, 1):
+            prior = priors[f"galaxies.source_{j}.bulge.profile_list.0.centre_{axis}"]
+            assert type(prior).__name__ == "GaussianPrior"
+            assert (prior.mean, prior.sigma) == (centre[axis], mgh.SOURCE_CENTRE_SIGMA)
+            offsets.append((other[axis] - prior.mean) / prior.sigma)
+        assert sum(o * o for o in offsets) ** 0.5 > 4.0, (j, offsets)
 
 
 def test_the_truth_is_not_the_prior_median():
@@ -439,7 +455,108 @@ def test_the_truth_is_not_the_prior_median():
 
 
 def test_rows_record_the_prior_policy():
-    assert mgh.PRIOR_POLICY == "realistic"
+    assert mgh.PRIOR_POLICY == "realistic_source_centres"
+
+
+# ---------------------------------------------------------------------------
+# Source labels (autolens_inference#79)
+# ---------------------------------------------------------------------------
+
+
+SOURCE_PATH = "galaxies.source_{j}.bulge.profile_list.0.{leaf}"
+LEAVES = ("centre_0", "centre_1", "ell_comps_0", "ell_comps_1")
+
+
+def _fake_row() -> dict:
+    """A row in truth order: medians and max-likelihood values sit on the truth."""
+    sources = gg.TRUTH["multi_galaxy_hard"]["sources"]
+    truths, posterior, ml = {"galaxies.lens_0.mass.slope": 2.0}, {}, {}
+    for j, (centre, _q, _phi) in enumerate(sources):
+        for leaf, value in zip(LEAVES, (*centre, 0.1 * (j + 1), -0.1 * (j + 1))):
+            path = SOURCE_PATH.format(j=j, leaf=leaf)
+            truths[path] = float(value)
+            posterior[path] = {
+                "median": float(value),
+                "sigma": 0.01,
+                "lower_1": 0.0,
+                "upper_1": 0.0,
+            }
+            ml[path] = float(value) + 0.001
+    posterior["galaxies.lens_0.mass.slope"] = {"median": 2.0, "sigma": 0.01}
+    ml["galaxies.lens_0.mass.slope"] = 2.0
+    return {"posterior": posterior, "max_likelihood_parameters": ml, "truths": truths}
+
+
+def _swapped(row: dict) -> dict:
+    out = copy.deepcopy(row)
+    for block in ("posterior", "max_likelihood_parameters"):
+        for leaf in LEAVES:
+            a, b = (SOURCE_PATH.format(j=j, leaf=leaf) for j in (0, 1))
+            out[block][a], out[block][b] = out[block][b], out[block][a]
+    return out
+
+
+def test_a_swapped_row_is_relabelled_back_into_truth_order():
+    original = _fake_row()
+    swapped = _swapped(original)
+    assert swapped != original
+    assert mgh.source_label_permutation(swapped["posterior"], swapped["truths"]) == (1, 0)
+    assert mgh.relabel_sources(swapped) is True
+    assert swapped == {**original, "source_labels_relabelled": True}
+
+
+def test_a_truth_order_row_and_a_row_without_a_posterior_are_left_alone():
+    row = _fake_row()
+    assert mgh.source_label_permutation(row["posterior"], row["truths"]) == (0, 1)
+    assert mgh.relabel_sources(row) is False
+    assert row == _fake_row()
+    failed = {"posterior": None, "truths": _fake_row()["truths"]}
+    assert mgh.relabel_sources(failed) is False
+    assert failed == {"posterior": None, "truths": _fake_row()["truths"]}
+
+
+def test_a_row_matching_neither_labelling_is_left_alone():
+    """A wrong-mode run: both sources far from either truth centre."""
+    row = _fake_row()
+    for j in (0, 1):
+        for axis, value in zip((0, 1), (0.5, 0.2 * j)):
+            row["posterior"][SOURCE_PATH.format(j=j, leaf=f"centre_{axis}")]["median"] = value
+    before = copy.deepcopy(row)
+    assert mgh.source_label_permutation(row["posterior"], row["truths"]) is None
+    assert mgh.relabel_sources(row) is False
+    assert row == before
+
+
+def _committed_rows():
+    root = ROOT / "results" / "multi_galaxy_hard" / "mge" / "hst" / "samplers"
+    return [(p, json.loads(p.read_text())) for p in sorted(root.rglob("search.json"))]
+
+
+def test_every_converged_committed_row_is_in_truth_source_order():
+    """Control: fails on the two rows that landed on the swapped labelling before #79's pass."""
+    converged = [
+        (p, r)
+        for p, r in _committed_rows()
+        if r.get("posterior") and (r.get("max_log_likelihood") or 0) > 0
+    ]
+    assert converged
+    for path, row in converged:
+        order = mgh.source_label_permutation(row["posterior"], row["truths"])
+        assert order == (0, 1), path.relative_to(ROOT)
+
+
+def test_the_relabel_pass_has_nothing_left_to_do():
+    relabel = _load_tool("relabel_multi_galaxy_hard_sources")
+    assert relabel.main(["--check"]) == 0
+
+
+def _load_tool(name):
+    spec = importlib.util.spec_from_file_location(
+        name, ROOT / "scripts" / "misc" / "tooling" / f"{name}.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_the_dataset_is_byte_identical_to_the_profiling_cell():
