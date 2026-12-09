@@ -149,6 +149,10 @@ class Problem:
     n_live: int
     n_batch: int
     description: str
+    #: ``af.NSS`` ``chunk_size`` (``None``: one vmap over all live points). The
+    #: interferometer likelihood holds every visibility per particle, so its 200-point vmap
+    #: exhausts memory (killed at >36 GB on the laptop pilot); chunking changes batching only.
+    nss_chunk_size: int | None = None
 
     @property
     def setup(self) -> str:
@@ -526,6 +530,7 @@ PROBLEMS = {
                 light="",
                 n=12,
             ),
+            nss_chunk_size=20,
         ),
         Problem(
             "group",
@@ -807,7 +812,7 @@ def make_search(af, sampler, problem, *, path_prefix, seed, cores, pilot_max_cal
         extra = {} if pilot_max_calls is None else {"n_like_max": pilot_max_calls}
         return af.Nautilus(**common, n_live=problem.n_live, n_batch=problem.n_batch, **extra)
     if sampler == "nss":
-        settings = dict(NSS_SETTINGS)
+        settings = dict(NSS_SETTINGS, chunk_size=problem.nss_chunk_size)
         if pilot_max_calls is not None:
             settings["termination"] = PILOT_NSS_TERMINATION
         return af.NSS(**common, **settings)

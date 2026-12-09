@@ -221,3 +221,10 @@ def _build_without_analysis(problem, leg, context):
         return problem.build(leg, context)
     finally:
         group.analysis = original
+
+
+def test_only_the_interferometer_problem_chunks_its_nss_vmap():
+    """NSS settings are the library defaults everywhere; chunking (batching only) is the one
+    exception, for the visibility-heavy interferometer likelihood."""
+    chunked = {s: p.nss_chunk_size for s, p in fp.PROBLEMS.items() if p.nss_chunk_size}
+    assert chunked == {"interferometer/mge/sma": 20}
