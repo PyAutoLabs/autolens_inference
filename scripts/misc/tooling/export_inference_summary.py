@@ -415,6 +415,23 @@ def _result_files(root):
             yield path
 
 
+#: The fit figure a single-search row may carry beside it (``searches._fixed_problem``).
+FIT_PNG = "fit.png"
+
+
+def fit_figures(root, path):
+    """``[{kind: fit, path, sha256}]`` for the committed ``fit.png`` beside a single-search
+    row, else ``[]``. PyAutoInsight's detail page shows it through the commit-pinned raw URL
+    (``figures: [{kind: fit, path}]``); the sha256 pins the bytes the record describes."""
+    png = path.parent / FIT_PNG
+    if png.is_symlink() or not png.is_file():
+        return []
+    rel = png.relative_to(root).as_posix()
+    if not safe_path(rel):
+        return []
+    return [{"kind": "fit", "path": rel, "sha256": hashlib.sha256(png.read_bytes()).hexdigest()}]
+
+
 def build(root, revision, generated_at):
     timestamp = datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
     if timestamp.tzinfo is None:
@@ -443,6 +460,10 @@ def build(root, revision, generated_at):
             kwargs = {"archived": rel.startswith("archive/") or parts[0] == "archive"}
             rows = [record(payload, rel, **kwargs)]
             rows.extend(record(payload, rel, stage=s, parent=rel, **kwargs) for s in stages)
+            if not stages:
+                figures = fit_figures(root, path)
+                if figures:
+                    rows[0]["figures"] = figures
             for row in rows:
                 for key in ("setup_s", "sampling_s", "total_s", "compile_s"):
                     value = row["timings"][key]

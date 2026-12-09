@@ -223,3 +223,9 @@ jobs:
           # autolens_profiling#540: the multi_galaxy_hard (N = 40) sampler leaves, after --leg.
           python scripts/multi_galaxy_hard/mge/samplers/nautilus.py --leg ral_cpu_nautilus_live500
           python scripts/multi_galaxy_hard/mge/samplers/nss.py --leg a100_nss_live500
+          # autolens_inference#81: the fixed single-search problems (Insight phase 2a).
+          for leaf in imaging/mge interferometer/mge group/mge multi_galaxy/mge \
+              point_source_image/image_plane cluster/source_plane cluster/image_plane \
+              weak/isothermal; do
+            python scripts/$leaf/samplers/fixed_search.py --sampler nss
+          done
