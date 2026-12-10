@@ -34,12 +34,37 @@ SETUPS = (
     "cluster/image_plane/simple",
     "weak/isothermal/simple",
 )
+#: Phase 2b (#83): the ten pixelized setups, in submit-array order.
+PIXELIZED_SETUPS = (
+    "interferometer/delaunay/sma",
+    "interferometer/rectangular/sma",
+    "imaging/rectangular/hst",
+    "imaging/delaunay_nn/hst",
+    "imaging/delaunay/hst",
+    "multi_dataset/delaunay/hst",
+    "group/rectangular/euclid",
+    "group/delaunay/euclid",
+    "multi_galaxy/rectangular/hst",
+    "multi_galaxy/delaunay/hst",
+)
+ALL_SETUPS = SETUPS + PIXELIZED_SETUPS
 
 
-def test_one_problem_per_non_pixelized_setup_each_catalogued():
-    assert tuple(fp.PROBLEMS) == SETUPS
+def test_one_problem_per_setup_each_catalogued():
+    assert tuple(fp.PROBLEMS) == ALL_SETUPS
     catalogued = {f"{d}/{v}/{i}" for d, v, i, _ in inference_catalogue.REFERENCE_SETUPS}
     assert set(SETUPS) <= catalogued
+    # imaging/rectangular and imaging/delaunay are catalogued families bound at every imaging
+    # instrument rather than reference setups: each fixed row still binds to its setup.
+    for setup in ALL_SETUPS:
+        d, v, i = setup.split("/")
+        row = {
+            "likelihood": {"dataset_type": d, "variant": v},
+            "dataset": {"instrument": i},
+            "pipeline": "search",
+            "model_variant": fp.MODEL_VARIANT,
+        }
+        assert inference_catalogue.setup_id(row) == setup
 
 
 def test_every_problem_has_a_leaf_and_both_submits_run_all_of_them():
@@ -80,7 +105,7 @@ def test_rows_of_both_samplers_and_every_seed_never_collide(tmp_path):
                 assert parts[:6] == ("results", *setup.split("/"), "samplers", "fixed")
                 assert path.name == "search.json"
                 paths.add(path)
-    assert len(paths) == len(SETUPS) * len(fp.SAMPLERS) * len(fp.SEEDS)
+    assert len(paths) == len(ALL_SETUPS) * len(fp.SAMPLERS) * len(fp.SEEDS)
 
 
 def _row(problem, sampler):
@@ -122,11 +147,11 @@ def test_every_row_binds_to_its_setup_with_its_figure(tmp_path):
                 (path.parent / fp.FIT_PNG).write_bytes(b"png")
     doc = summary.build_catalogue(feed(tmp_path), tmp_path)
     setups = {s["id"]: s for s in doc["setups"]}
-    assert len(doc["records"]) == 2 * len(SETUPS)
+    assert len(doc["records"]) == 2 * len(ALL_SETUPS)
     assert doc["coverage"]["excluded"] == []
     for record in doc["records"]:
         setup = record["setup_id"]
-        assert setup in SETUPS
+        assert setup in ALL_SETUPS
         assert record["dataset"]["class"] == setups[setup]["dataset_family"]
         assert record["diagnostics"]["values"]["truth_delta_sigma"] == {"einstein_radius": 0.5}
         figures = record.get("figures")
@@ -223,8 +248,106 @@ def _build_without_analysis(problem, leg, context):
         group.analysis = original
 
 
-def test_only_the_interferometer_problem_chunks_its_nss_vmap():
+def test_only_the_interferometer_and_pixelized_problems_chunk_their_nss_vmap():
     """NSS settings are the library defaults everywhere; chunking (batching only) is the one
-    exception, for the visibility-heavy interferometer likelihood."""
+    exception, for the visibility-heavy interferometer likelihood and every pixelized one."""
     chunked = {s: p.nss_chunk_size for s, p in fp.PROBLEMS.items() if p.nss_chunk_size}
-    assert chunked == {"interferometer/mge/sma": 20}
+    assert chunked == {"interferometer/mge/sma": 20, **dict.fromkeys(PIXELIZED_SETUPS, 20)}
+
+
+# ---------------------------------------------------------------- phase 2b: pixelized problems
+
+
+def test_every_pixelized_problem_has_a_leaf_and_both_pixelized_submits_run_all_of_them():
+    for setup in PIXELIZED_SETUPS:
+        d, v, _ = setup.split("/")
+        leaf = ROOT / "scripts" / d / v / "samplers" / "fixed_search.py"
+        assert f'run_problem("{setup}")' in leaf.read_text()
+    cells = {f"{s.split('/')[0]}/{s.split('/')[1]}/samplers/fixed_search" for s in PIXELIZED_SETUPS}
+    for sampler in fp.SAMPLERS:
+        text = (ROOT / f"hpc/batch_gpu/submit_fixed_problems_pix_{sampler}_jax_gpu").read_text()
+        assert cells_run(text)[0] == cells
+        assert f"--sampler {sampler}" in text
+        assert "--array=0-29%1" in text
+        assert "--gres=gpu:1" in text and "--partition=gpu" in text
+        assert "JAX_PLATFORMS=cuda,cpu" in text and "JAX_ENABLE_X64=True" in text
+        # array index = problem * 3 + seed, problems in PIXELIZED_SETUPS order
+        for i, setup in enumerate(PIXELIZED_SETUPS):
+            d, v, _ = setup.split("/")
+            assert f"    {i}) python3 scripts/{d}/{v}/samplers/fixed_search.py" in text
+
+
+def test_pixelized_problems_fix_their_regularization_and_record_its_provenance():
+    for setup in PIXELIZED_SETUPS:
+        pix = fp.PROBLEMS[setup].pixelized
+        assert pix is not None
+        n_datasets = 2 if setup.startswith("multi_dataset/") else 1
+        assert len(pix.regularization) == n_datasets
+        for coefficients in pix.regularization:
+            assert len(coefficients) == 3 and all(c > 0 for c in coefficients)
+        assert (pix.mesh_weights is not None) == (pix.mesh == "rect")
+        assert pix.adapt_source == (
+            "truth_tracer" if setup.split("/")[0] in ("group", "multi_galaxy") else "lensed_source"
+        )
+        stages = ROOT / pix.provenance.split(":")[0]
+        assert stages.is_file(), stages
+    for setup in SETUPS:
+        assert fp.PROBLEMS[setup].pixelized is None
+
+
+def test_pixelized_config_names_and_n_live_are_the_slam_mass_stages():
+    expected = {
+        "interferometer/delaunay/sma": ("hpc_a100_jax_gpu_sparse_fp64_wtilde", 150),
+        "imaging/delaunay/hst": ("hpc_a100_jax_gpu_dense_fp64", 150),
+        "group/delaunay/euclid": ("hpc_a100_jax_gpu_dense_fp64", 200),
+        "group/rectangular/euclid": ("hpc_a100_jax_gpu_dense_fp64", 150),
+        "multi_galaxy/delaunay/hst": ("hpc_a100_jax_gpu_dense_fp64", 250),
+        "multi_dataset/delaunay/hst": ("hpc_a100_jax_gpu_dense_fp64", 150),
+    }
+    for setup, (name, n_live) in expected.items():
+        problem = fp.PROBLEMS[setup]
+        assert problem.config_name(local=False) == name
+        assert (problem.n_live, problem.n_batch) == (n_live, 20)
+
+
+def test_truth_from_reads_factor_prefixed_paths_and_dataset_offsets():
+    from types import SimpleNamespace as NS
+
+    galaxies = {"lens": NS(mass=NS(centre=(0.0, 0.1), einstein_radius=1.6, slope=2.0))}
+    assert fp.truth_from("0.galaxies.lens.mass.einstein_radius", galaxies, None) == 1.6
+    assert fp.truth_from("1.galaxies.lens.mass.centre.centre_1", galaxies, None) == 0.1
+    assert fp.truth_from("1.dataset_model.grid_offset_0", galaxies, None) == 0.0
+
+
+def _pixelized_leg_and_context(setup):
+    """A pixelized problem's leg and prepared context on its (auto-simulated) dataset."""
+    pytest.importorskip("autolens")
+    import autofit as af
+    import autolens as al
+
+    problem = fp.PROBLEMS[setup]
+    leg = fp.open_shim_leg(problem, af, al, problem.config_name(local=True), 0, use_jax=False)
+    if not (leg.dataset_path / "tracer.json").is_file():
+        pytest.skip(f"{leg.dataset_path} not simulated on this host")
+    return leg, fp.load_context(leg)
+
+
+@pytest.mark.parametrize(
+    ("setup", "free"), [("interferometer/delaunay/sma", 8), ("imaging/rectangular/hst", 8)]
+)
+def test_pixelized_model_has_only_the_mass_free_and_every_key_a_truth(setup, free):
+    import numpy as np
+
+    leg, context = _pixelized_leg_and_context(setup)
+    model, _ = fp.PROBLEMS[setup].build(leg, context)
+    assert model.prior_count == free
+    source = model.galaxies.source
+    assert source.prior_count == 0  # mesh, regularization and adapt image all fixed
+    truths = fp.PROBLEMS[setup].truths(leg, context, model)
+    assert fp.truth_vector(model, truths) is not None
+    # the truth adapt image is deterministic: a second build draws the identical image
+    _, again = _pixelized_leg_and_context(setup)
+    first = np.asarray(context.pix.adapt_images[0].galaxy_name_image_dict[fp.SOURCE_NAME])
+    second = np.asarray(again.pix.adapt_images[0].galaxy_name_image_dict[fp.SOURCE_NAME])
+    assert first.shape == second.shape and np.array_equal(first, second)
+    assert np.isfinite(first).all() and first.max() > 0
