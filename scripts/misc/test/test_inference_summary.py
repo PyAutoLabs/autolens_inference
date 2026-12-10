@@ -223,6 +223,6 @@ def test_rows_without_a_config_name_say_why(tmp_path):
 def test_every_current_record_carries_the_setup_fields():
     for row in feed(ROOT)["records"]:
         assert row["setup_mode"] == "explicit"
-        assert row["model_variant"] in ("default", "light_fixed", "delaunay_1250")
+        assert row["model_variant"] in ("default", "light_fixed", "delaunay_1250", "fixed")
         if not row["archived"]:
             assert row["setup_id"] and row["host_class"] and row["likelihood"]
