@@ -28,7 +28,7 @@
   },
   "evidence_updated_at": null,
   "evidence_updated_at_reason": "Legacy result rows do not record measurement timestamps",
-  "generated_at": "2026-12-10T11:31:53Z",
+  "generated_at": "2026-12-10T12:16:18Z",
   "generation_basis": "Source commit timestamp; not a measurement or check-in time",
   "limitations": [
     "No scientific acceptance or convergence inferred from process completion; acceptance is accepted only where a declared human ruling of record names the run and its fit-quality criterion holds (scientific.reason)",
@@ -356,7 +356,7 @@
       "stage": "mass_total[1]"
     }
   ],
-  "producer_revision": "b2926d262eab768abe71ae130692167a029d594d",
+  "producer_revision": "c39e042bb3f027a931381ad6be5bf5e3d46aee64",
   "project": "autolens_inference",
   "records": [
     {
@@ -212919,7 +212919,7 @@
       "reference_record_id_reason": "No explicitly accepted current baseline with frozen model/prior identities"
     }
   ],
-  "source_commit": "b2926d262eab768abe71ae130692167a029d594d",
+  "source_commit": "c39e042bb3f027a931381ad6be5bf5e3d46aee64",
   "valid_until": null,
   "version": 2
 }
