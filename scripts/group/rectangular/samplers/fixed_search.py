@@ -18,6 +18,10 @@ A laptop pilot (row and fit.png under the gitignored ``output/autolens/pilot/``)
 import sys
 from pathlib import Path
 
+# This folder holds sampler leaves named after their samplers (nautilus.py): off sys.path, so
+# ``import nautilus`` finds the package, not the leaf.
+_HERE = Path(__file__).resolve().parent
+sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != _HERE]
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "ruff.toml").exists())
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts/misc")]
 

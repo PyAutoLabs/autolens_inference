@@ -263,6 +263,11 @@ def test_every_pixelized_problem_has_a_leaf_and_both_pixelized_submits_run_all_o
         d, v, _ = setup.split("/")
         leaf = ROOT / "scripts" / d / v / "samplers" / "fixed_search.py"
         assert f'run_problem("{setup}")' in leaf.read_text()
+        # imaging/{delaunay,rectangular}/samplers/ hold a nautilus.py leaf that would shadow
+        # the nautilus package: every pixelized leaf drops its own folder from sys.path.
+        assert 'sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != _HERE]' in (
+            leaf.read_text()
+        )
     cells = {f"{s.split('/')[0]}/{s.split('/')[1]}/samplers/fixed_search" for s in PIXELIZED_SETUPS}
     for sampler in fp.SAMPLERS:
         text = (ROOT / f"hpc/batch_gpu/submit_fixed_problems_pix_{sampler}_jax_gpu").read_text()
