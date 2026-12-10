@@ -259,6 +259,51 @@ def finite(value):
             finite(item)
 
 
+#: Fixed-problem rows (model_variant ``fixed``, pipeline ``search``) of this protocol
+#: are the only rows an acceptance ruling can name.
+FIXED_PROTOCOL = "fixed-single-search-problem-v1"
+
+#: Human acceptance ruling of 2026-12-10 (autolens_inference#82).
+_RULING_2026_12_10 = (
+    "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth "
+    "offsets >3σ come from degenerate dPIE core/cut radii (cluster) or the dataset noise "
+    "realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both "
+    "samplers), not the search"
+)
+
+#: Declared acceptance rulings. The exporter computes no acceptance verdict: a
+#: ruled setup's run is ``accepted`` only when it completed and its max log
+#: likelihood reaches the log likelihood at the truth (the fit-quality criterion of
+#: the ruling); every other run keeps the ``not_assessed`` block.
+#: Key: (dataset_class, variant, instrument) of a fixed-problem row; any sampler, any seed.
+ACCEPTANCE_RULINGS = {
+    ("cluster", "image_plane", "simple"): _RULING_2026_12_10,
+    ("cluster", "source_plane", "simple"): _RULING_2026_12_10,
+    ("multi_galaxy", "mge", "hst"): _RULING_2026_12_10,
+}
+
+
+def acceptance_ruling(row, status):
+    """The ruling ``reason`` that accepts this fixed-problem run, else None."""
+    if (
+        row.get("model_variant") != "fixed"
+        or row.get("pipeline") != "search"
+        or row.get("experiment_protocol") != FIXED_PROTOCOL
+    ):
+        return None
+    basis = ACCEPTANCE_RULINGS.get(
+        (row.get("dataset_class"), row.get("variant"), row.get("instrument"))
+    )
+    if basis is None or status != "complete" or row.get("completed") is not True:
+        return None
+    best, truth = row.get("max_log_likelihood"), row.get("log_likelihood_at_truth")
+    numbers = all(
+        isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+        for v in (best, truth)
+    )
+    return basis if numbers and best >= truth else None
+
+
 def record(payload, path, *, stage=None, parent=None, archived=False):
     row = dict(payload)
     row.pop("stages", None)
@@ -369,6 +414,9 @@ def record(payload, path, *, stage=None, parent=None, archived=False):
     result["unknown_reasons"].update(reasons)
     if is_pipeline:
         result["configuration"].setdefault("lens_light_mode", DEFAULT_LENS_LIGHT_MODE)
+    accepted = None if is_pipeline else acceptance_ruling(row, status)
+    if accepted is not None:
+        result["scientific"].update(acceptance="accepted", reason=accepted)
     if not is_parent and row.get("shared_from_config"):
         result["timings"]["definitions"] = {
             k: SHARED_STAGE_TIMING_NOTE for k in result["timings"]["definitions"]
@@ -509,7 +557,9 @@ def build(root, revision, generated_at):
             "note": "Targets/seeds/stages retained; no automatic parity certification or best-seed selection",
         },
         "limitations": [
-            "No scientific acceptance or convergence inferred from process completion",
+            "No scientific acceptance or convergence inferred from process completion; "
+            "acceptance is accepted only where a declared human ruling of record names the "
+            "run and its fit-quality criterion holds (scientific.reason)",
             "Sample archives remain in project storage; current availability unknown",
             "No evidence from the retired inference programme is imported",
             "Archived rows belong to this project's September 2026 runs and are historical, not current baselines",

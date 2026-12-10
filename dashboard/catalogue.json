@@ -28,10 +28,10 @@
   },
   "evidence_updated_at": null,
   "evidence_updated_at_reason": "Legacy result rows do not record measurement timestamps",
-  "generated_at": "2026-12-09T21:06:38Z",
+  "generated_at": "2026-12-10T11:31:53Z",
   "generation_basis": "Source commit timestamp; not a measurement or check-in time",
   "limitations": [
-    "No scientific acceptance or convergence inferred from process completion",
+    "No scientific acceptance or convergence inferred from process completion; acceptance is accepted only where a declared human ruling of record names the run and its fit-quality criterion holds (scientific.reason)",
     "Sample archives remain in project storage; current availability unknown",
     "No evidence from the retired inference programme is imported",
     "Archived rows belong to this project's September 2026 runs and are historical, not current baselines"
@@ -356,7 +356,7 @@
       "stage": "mass_total[1]"
     }
   ],
-  "producer_revision": "52a18b0d054eddd7127e8ac7bef87730fa0511a7",
+  "producer_revision": "b2926d262eab768abe71ae130692167a029d594d",
   "project": "autolens_inference",
   "records": [
     {
@@ -592,9 +592,9 @@
         "path": "output/autolens/samplers/cluster/image_plane/simple/fixed/nautilus_live100/jax_gpu_na_fp64/seed_0"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 0,
       "setup_id": "cluster/image_plane/simple",
@@ -871,9 +871,9 @@
         "path": "output/autolens/samplers/cluster/image_plane/simple/fixed/nautilus_live100/jax_gpu_na_fp64/seed_1"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 1,
       "setup_id": "cluster/image_plane/simple",
@@ -1150,9 +1150,9 @@
         "path": "output/autolens/samplers/cluster/image_plane/simple/fixed/nautilus_live100/jax_gpu_na_fp64/seed_2"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 2,
       "setup_id": "cluster/image_plane/simple",
@@ -1436,9 +1436,9 @@
         "path": "output/autolens/samplers/cluster/image_plane/simple/fixed/nss_live200/jax_gpu_na_fp64/seed_0"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 0,
       "setup_id": "cluster/image_plane/simple",
@@ -1715,9 +1715,9 @@
         "path": "output/autolens/samplers/cluster/image_plane/simple/fixed/nss_live200/jax_gpu_na_fp64/seed_1"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 1,
       "setup_id": "cluster/image_plane/simple",
@@ -1994,9 +1994,9 @@
         "path": "output/autolens/samplers/cluster/image_plane/simple/fixed/nss_live200/jax_gpu_na_fp64/seed_2"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 2,
       "setup_id": "cluster/image_plane/simple",
@@ -3948,9 +3948,9 @@
         "path": "output/autolens/samplers/cluster/source_plane/simple/fixed/nautilus_live100/jax_gpu_na_fp64/seed_0"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 0,
       "setup_id": "cluster/source_plane/simple",
@@ -4227,9 +4227,9 @@
         "path": "output/autolens/samplers/cluster/source_plane/simple/fixed/nautilus_live100/jax_gpu_na_fp64/seed_1"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 1,
       "setup_id": "cluster/source_plane/simple",
@@ -4506,9 +4506,9 @@
         "path": "output/autolens/samplers/cluster/source_plane/simple/fixed/nautilus_live100/jax_gpu_na_fp64/seed_2"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 2,
       "setup_id": "cluster/source_plane/simple",
@@ -4792,9 +4792,9 @@
         "path": "output/autolens/samplers/cluster/source_plane/simple/fixed/nss_live200/jax_gpu_na_fp64/seed_0"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 0,
       "setup_id": "cluster/source_plane/simple",
@@ -5071,9 +5071,9 @@
         "path": "output/autolens/samplers/cluster/source_plane/simple/fixed/nss_live200/jax_gpu_na_fp64/seed_1"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 1,
       "setup_id": "cluster/source_plane/simple",
@@ -5350,9 +5350,9 @@
         "path": "output/autolens/samplers/cluster/source_plane/simple/fixed/nss_live200/jax_gpu_na_fp64/seed_2"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 2,
       "setup_id": "cluster/source_plane/simple",
@@ -140771,9 +140771,9 @@
         "path": "output/autolens/samplers/multi_galaxy/mge/hst/fixed/nautilus_live250/jax_gpu_dense_fp64/seed_0"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 0,
       "setup_id": "multi_galaxy/mge/hst",
@@ -141103,9 +141103,9 @@
         "path": "output/autolens/samplers/multi_galaxy/mge/hst/fixed/nautilus_live250/jax_gpu_dense_fp64/seed_1"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 1,
       "setup_id": "multi_galaxy/mge/hst",
@@ -141435,9 +141435,9 @@
         "path": "output/autolens/samplers/multi_galaxy/mge/hst/fixed/nautilus_live250/jax_gpu_dense_fp64/seed_2"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 2,
       "setup_id": "multi_galaxy/mge/hst",
@@ -141774,9 +141774,9 @@
         "path": "output/autolens/samplers/multi_galaxy/mge/hst/fixed/nss_live200/jax_gpu_dense_fp64/seed_0"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 0,
       "setup_id": "multi_galaxy/mge/hst",
@@ -142106,9 +142106,9 @@
         "path": "output/autolens/samplers/multi_galaxy/mge/hst/fixed/nss_live200/jax_gpu_dense_fp64/seed_1"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 1,
       "setup_id": "multi_galaxy/mge/hst",
@@ -142438,9 +142438,9 @@
         "path": "output/autolens/samplers/multi_galaxy/mge/hst/fixed/nss_live200/jax_gpu_dense_fp64/seed_2"
       },
       "scientific": {
-        "acceptance": "not_assessed",
+        "acceptance": "accepted",
         "convergence": "not_assessed",
-        "reason": "Exporter does not make scientific rulings; consult Cortex"
+        "reason": "human ruling 2026-12-10 (autolens_inference#82): accepted on fit quality; truth offsets >3\u03c3 come from degenerate dPIE core/cut radii (cluster) or the dataset noise realisation (multi_galaxy lens_0 ell_comps_0, same offset in every run of both samplers), not the search"
       },
       "seed": 2,
       "setup_id": "multi_galaxy/mge/hst",
@@ -212919,7 +212919,7 @@
       "reference_record_id_reason": "No explicitly accepted current baseline with frozen model/prior identities"
     }
   ],
-  "source_commit": "52a18b0d054eddd7127e8ac7bef87730fa0511a7",
+  "source_commit": "b2926d262eab768abe71ae130692167a029d594d",
   "valid_until": null,
   "version": 2
 }
