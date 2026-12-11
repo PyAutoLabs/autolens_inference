@@ -167009,14 +167009,14 @@
             "galaxies.lens_2.mass.ell_comps_0": 0.021430778106149805,
             "galaxies.lens_2.mass.ell_comps_1": 0.049616644373713464,
             "galaxies.lens_2.mass.slope": 2.007846723572589,
-            "galaxies.source_0.bulge.profile_list.0.centre_0": -0.20335573998849593,
-            "galaxies.source_0.bulge.profile_list.0.centre_1": -0.449929666241761,
-            "galaxies.source_0.bulge.profile_list.0.ell_comps_0": -0.18036146367985698,
-            "galaxies.source_0.bulge.profile_list.0.ell_comps_1": 0.10856169688910376,
-            "galaxies.source_1.bulge.profile_list.0.centre_0": 0.046116958469966926,
-            "galaxies.source_1.bulge.profile_list.0.centre_1": 0.000609488656048993,
-            "galaxies.source_1.bulge.profile_list.0.ell_comps_0": 0.09624716809697524,
-            "galaxies.source_1.bulge.profile_list.0.ell_comps_1": -0.05319619462084348
+            "galaxies.source_0.bulge.profile_list.0.centre_0": 0.046116958469966926,
+            "galaxies.source_0.bulge.profile_list.0.centre_1": 0.000609488656048993,
+            "galaxies.source_0.bulge.profile_list.0.ell_comps_0": 0.09624716809697524,
+            "galaxies.source_0.bulge.profile_list.0.ell_comps_1": -0.05319619462084348,
+            "galaxies.source_1.bulge.profile_list.0.centre_0": -0.20335573998849593,
+            "galaxies.source_1.bulge.profile_list.0.centre_1": -0.449929666241761,
+            "galaxies.source_1.bulge.profile_list.0.ell_comps_0": -0.18036146367985698,
+            "galaxies.source_1.bulge.profile_list.0.ell_comps_1": 0.10856169688910376
           },
           "max_log_likelihood": 26346.678208824025,
           "posterior": {
@@ -167201,52 +167201,52 @@
               "upper_1": 2.017037080260376
             },
             "galaxies.source_0.bulge.profile_list.0.centre_0": {
-              "lower_1": -0.20446567749780428,
-              "median": -0.20210380798326807,
-              "sigma": 0.0023509083658411895,
-              "upper_1": -0.1997638607661219
-            },
-            "galaxies.source_0.bulge.profile_list.0.centre_1": {
-              "lower_1": -0.45069474677918303,
-              "median": -0.4488966428714868,
-              "sigma": 0.0018420644873774206,
-              "upper_1": -0.4470106178044282
-            },
-            "galaxies.source_0.bulge.profile_list.0.ell_comps_0": {
-              "lower_1": -0.18532691343197077,
-              "median": -0.1819694337224462,
-              "sigma": 0.003309706539302626,
-              "upper_1": -0.17870750035336552
-            },
-            "galaxies.source_0.bulge.profile_list.0.ell_comps_1": {
-              "lower_1": 0.10564706170772518,
-              "median": 0.10912578547167792,
-              "sigma": 0.003532520738529041,
-              "upper_1": 0.11271210318478327
-            },
-            "galaxies.source_1.bulge.profile_list.0.centre_0": {
               "lower_1": 0.04434598700181284,
               "median": 0.04668902288096555,
               "sigma": 0.002316047789858257,
               "upper_1": 0.04897808258152935
             },
-            "galaxies.source_1.bulge.profile_list.0.centre_1": {
+            "galaxies.source_0.bulge.profile_list.0.centre_1": {
               "lower_1": -0.00029581936492549814,
               "median": 0.0013408457355620542,
               "sigma": 0.0016252157602553831,
               "upper_1": 0.002954612155585268
             },
-            "galaxies.source_1.bulge.profile_list.0.ell_comps_0": {
+            "galaxies.source_0.bulge.profile_list.0.ell_comps_0": {
               "lower_1": 0.0937701886862635,
               "median": 0.09517913212044961,
               "sigma": 0.0014015973527345613,
               "upper_1": 0.09657338339173262
             },
-            "galaxies.source_1.bulge.profile_list.0.ell_comps_1": {
+            "galaxies.source_0.bulge.profile_list.0.ell_comps_1": {
               "lower_1": -0.05458882456901365,
               "median": -0.0532994691248994,
               "sigma": 0.0012787977134699029,
               "upper_1": -0.052031229142073844
+            },
+            "galaxies.source_1.bulge.profile_list.0.centre_0": {
+              "lower_1": -0.20446567749780428,
+              "median": -0.20210380798326807,
+              "sigma": 0.0023509083658411895,
+              "upper_1": -0.1997638607661219
+            },
+            "galaxies.source_1.bulge.profile_list.0.centre_1": {
+              "lower_1": -0.45069474677918303,
+              "median": -0.4488966428714868,
+              "sigma": 0.0018420644873774206,
+              "upper_1": -0.4470106178044282
+            },
+            "galaxies.source_1.bulge.profile_list.0.ell_comps_0": {
+              "lower_1": -0.18532691343197077,
+              "median": -0.1819694337224462,
+              "sigma": 0.003309706539302626,
+              "upper_1": -0.17870750035336552
+            },
+            "galaxies.source_1.bulge.profile_list.0.ell_comps_1": {
+              "lower_1": 0.10564706170772518,
+              "median": 0.10912578547167792,
+              "sigma": 0.003532520738529041,
+              "upper_1": 0.11271210318478327
             },
             "gamma_1": {
               "lower_1": 0.03836100937892336,
@@ -167644,14 +167644,14 @@
             "galaxies.lens_2.mass.ell_comps_0": 0.0193358197077731,
             "galaxies.lens_2.mass.ell_comps_1": 0.05161610241182591,
             "galaxies.lens_2.mass.slope": 1.9968337486290153,
-            "galaxies.source_0.bulge.profile_list.0.centre_0": -0.1980413257888209,
-            "galaxies.source_0.bulge.profile_list.0.centre_1": -0.4505198202835706,
-            "galaxies.source_0.bulge.profile_list.0.ell_comps_0": -0.18083167964086197,
-            "galaxies.source_0.bulge.profile_list.0.ell_comps_1": 0.10885473557132791,
-            "galaxies.source_1.bulge.profile_list.0.centre_0": 0.05124135509841213,
-            "galaxies.source_1.bulge.profile_list.0.centre_1": -0.00013830811246957924,
-            "galaxies.source_1.bulge.profile_list.0.ell_comps_0": 0.09587664750384073,
-            "galaxies.source_1.bulge.profile_list.0.ell_comps_1": -0.053982297772501874
+            "galaxies.source_0.bulge.profile_list.0.centre_0": 0.05124135509841213,
+            "galaxies.source_0.bulge.profile_list.0.centre_1": -0.00013830811246957924,
+            "galaxies.source_0.bulge.profile_list.0.ell_comps_0": 0.09587664750384073,
+            "galaxies.source_0.bulge.profile_list.0.ell_comps_1": -0.053982297772501874,
+            "galaxies.source_1.bulge.profile_list.0.centre_0": -0.1980413257888209,
+            "galaxies.source_1.bulge.profile_list.0.centre_1": -0.4505198202835706,
+            "galaxies.source_1.bulge.profile_list.0.ell_comps_0": -0.18083167964086197,
+            "galaxies.source_1.bulge.profile_list.0.ell_comps_1": 0.10885473557132791
           },
           "max_log_likelihood": 26346.68554015902,
           "posterior": {
@@ -167836,52 +167836,52 @@
               "upper_1": 1.9955051121977965
             },
             "galaxies.source_0.bulge.profile_list.0.centre_0": {
-              "lower_1": -0.19734750796498518,
-              "median": -0.1956166529591189,
-              "sigma": 0.0018414535250821235,
-              "upper_1": -0.19366460091482093
-            },
-            "galaxies.source_0.bulge.profile_list.0.centre_1": {
-              "lower_1": -0.45310986396029335,
-              "median": -0.4516297008595407,
-              "sigma": 0.001389865466990825,
-              "upper_1": -0.4503301330263117
-            },
-            "galaxies.source_0.bulge.profile_list.0.ell_comps_0": {
-              "lower_1": -0.18390431446258204,
-              "median": -0.1810537417218783,
-              "sigma": 0.002823967398210128,
-              "upper_1": -0.17825637966616178
-            },
-            "galaxies.source_0.bulge.profile_list.0.ell_comps_1": {
-              "lower_1": 0.10293468049975948,
-              "median": 0.10579790324025454,
-              "sigma": 0.002843533318485081,
-              "upper_1": 0.10862174713672965
-            },
-            "galaxies.source_1.bulge.profile_list.0.centre_0": {
               "lower_1": 0.05211823967428367,
               "median": 0.05408510934616415,
               "sigma": 0.002002960574487303,
               "upper_1": 0.05612416082325827
             },
-            "galaxies.source_1.bulge.profile_list.0.centre_1": {
+            "galaxies.source_0.bulge.profile_list.0.centre_1": {
               "lower_1": -0.0019200285422323999,
               "median": -0.0006276492708434959,
               "sigma": 0.0012768235769712475,
               "upper_1": 0.0006336186117100952
             },
-            "galaxies.source_1.bulge.profile_list.0.ell_comps_0": {
+            "galaxies.source_0.bulge.profile_list.0.ell_comps_0": {
               "lower_1": 0.09409056066931795,
               "median": 0.09534601988153549,
               "sigma": 0.0012289928475928205,
               "upper_1": 0.09654854636450359
             },
-            "galaxies.source_1.bulge.profile_list.0.ell_comps_1": {
+            "galaxies.source_0.bulge.profile_list.0.ell_comps_1": {
               "lower_1": -0.05595701804628661,
               "median": -0.054805834598791216,
               "sigma": 0.0011409165951283516,
               "upper_1": -0.05367518485602991
+            },
+            "galaxies.source_1.bulge.profile_list.0.centre_0": {
+              "lower_1": -0.19734750796498518,
+              "median": -0.1956166529591189,
+              "sigma": 0.0018414535250821235,
+              "upper_1": -0.19366460091482093
+            },
+            "galaxies.source_1.bulge.profile_list.0.centre_1": {
+              "lower_1": -0.45310986396029335,
+              "median": -0.4516297008595407,
+              "sigma": 0.001389865466990825,
+              "upper_1": -0.4503301330263117
+            },
+            "galaxies.source_1.bulge.profile_list.0.ell_comps_0": {
+              "lower_1": -0.18390431446258204,
+              "median": -0.1810537417218783,
+              "sigma": 0.002823967398210128,
+              "upper_1": -0.17825637966616178
+            },
+            "galaxies.source_1.bulge.profile_list.0.ell_comps_1": {
+              "lower_1": 0.10293468049975948,
+              "median": 0.10579790324025454,
+              "sigma": 0.002843533318485081,
+              "upper_1": 0.10862174713672965
             },
             "gamma_1": {
               "lower_1": 0.04007961597357922,
