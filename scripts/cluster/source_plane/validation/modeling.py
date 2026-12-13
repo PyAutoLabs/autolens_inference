@@ -1,13 +1,15 @@
 """
-Cluster modeling: simple, source-plane solved chi-squared
-=========================================================
+Cluster modeling: source-plane solved chi-squared (simple, pandora)
+===================================================================
 
 ``autolens_workspace/scripts/cluster/modeling.py``'s one Nautilus search over a factor graph
-of the two sources, with the profiled cluster model (2 main + 10 scaling dPIE, NFW host)
-and fit (``al.FitPositionsSourceSolved``),
-under the Optimal setups profiling measured. One stage, ``modeling[1]``, written as a one-stage
-``stages.json`` that pairs with this likelihood's profiling record. This leaf is a name and a
-family; the model, the flags and the row live in ``scripts/misc/slam/_cluster.py``.
+of the multiply-imaged sources, with the profiled cluster model (2 main + scaling dPIE members,
+NFW host) and fit (``al.FitPositionsSourceSolved``), under the Optimal setups profiling
+measured. ``--instrument`` picks the dataset: ``simple`` (the default, the gallery fixture
+profiling fits) or ``pandora`` (Abell 2744, fitted against the gallery's reference model). One
+stage, ``modeling[1]``, written as a one-stage ``stages.json`` that pairs with this likelihood's
+profiling record. This leaf is a name and a family; the model, the flags and the row live in
+``scripts/misc/slam/_cluster.py``.
 
     python3 scripts/cluster/source_plane/validation/modeling.py --instrument simple \
         --backend jax_cpu --inversion na --config-name local_jax_cpu_na_fp64 --seed 0

@@ -721,3 +721,31 @@ row is flagged `resumed`.
   in a wrong mode is not a result.
 
 **Next.** autolens_profiling#544 phase 2 (the pixelized N = 40 cell) is unblocked once this PR merges.
+
+### 2026-12-13 — cluster family on the current model; Simple validated, Pandora unconverged
+
+**What ran.** autolens_inference#84, on the laptop (JAX CPU FP64, Nautilus, `local_jax_cpu_na_fp64`).
+The cluster family now fits profiling's 11-parameter cell (dPIEMassSph main pair, members on one
+`sigma_ref`, NFW host centre) with `CertifiedPointSolver` and `AnalysisPoint.list_from`. The old
+13-parameter `dPIEMassB0Sph` / triangle-solver RAL rows (release pin 2026.10.25.1) stay in place:
+they are the phase-4 wall-model calibration evidence (`campaigns/validation_p4.py`), and moving them
+drops two calibrated legs. Laptop rows are kept out of `dashboard/walltime_validation.json`. Legs: Simple source and image plane,
+seeds 0 and 1; Pandora source plane, seeds 0 and 1, at x2 then x5 prior boxes; one Pandora
+image-plane pilot, seed 0, with a 90-minute cap.
+
+**What we learned.**
+- Simple converges in both planes and recovers the truth: source plane 111-122 s and ~12,200
+  calls, log Z -8.96 / -8.97; image plane 303-307 s and ~12,100 calls, log Z -12.38 / -12.37;
+  e.g. main_0 sigma 329.9 +- 0.6 (truth 330). Rows: `results/cluster/*/simple/validation/default/jax_cpu_na_fp64/`.
+- Pandora's source plane does not settle. At x2 boxes four parameters sat on box edges (max log L
+  -1322). At x5 the max log L rises to -1090 / -1060, but the seeds disagree (log Z -1126 / -1104)
+  and main_0 sigma and both main r_cut sit on their lower edges: main_0 loses its mass to the members
+  and main_1. The rows carry a `convergence_note` and are not a validated fit. Unverified reading:
+  the cell (fixed host mass, fixed member scalings) is too rigid for Abell 2744.
+- Pandora's image plane is not laptop-sized: 9,050 calls in 90 minutes, f_live 1.0, log Z -8885.
+  19% of calls were flagged certified solves; the fallback rescued 63% of those and 7% of all calls
+  were resampled. The row is the failed (timeout) pilot, annotated.
+- Pandora post-fit visuals take ~30 minutes per run, against 4-8 minutes of sampling.
+
+**Next.** Decide the Pandora model's freedom (free host mass?) before re-running it; Pandora image
+plane on RAL; MACS J0416 is still refused by the family.

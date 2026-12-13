@@ -1,0 +1,177 @@
+{
+  "schema_version": 3,
+  "target": "cluster/image_plane/simple/modeling_image_plane/seed0",
+  "variant": "modeling_image_plane",
+  "likelihood": {
+    "dataset_type": "cluster",
+    "variant": "image_plane"
+  },
+  "model_variant": "default",
+  "transformer": null,
+  "results_tag": null,
+  "library_revisions": {
+    "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+    "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+    "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+    "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+    "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+  },
+  "release_pin": null,
+  "slurm_job_id": null,
+  "config_name": "local_jax_cpu_na_fp64",
+  "backend": "jax_cpu",
+  "inversion": "na",
+  "precision": "fp64",
+  "instrument": "simple",
+  "dataset_class": "cluster",
+  "seed": 0,
+  "sampler": "nautilus",
+  "version": "2026.8.17.1",
+  "device": {
+    "backend": "cpu",
+    "device": "cpu:0",
+    "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false",
+    "omp_num_threads": "1",
+    "cpu_count": 12
+  },
+  "cores": 12,
+  "use_jax": true,
+  "memo": "off",
+  "fit_positions_cls": "FitPositionsImagePairRepeatSolved",
+  "point_solver": {
+    "kind": "certified",
+    "class": "CertifiedPointSolver",
+    "settings": {
+      "field_box": {
+        "y_min": -50.0,
+        "y_max": 50.0,
+        "x_min": -50.0,
+        "x_max": 50.0
+      },
+      "field_box_source": "CertifiedPointSolver.for_grid on the standard cell's grid",
+      "grid_shape_native": [
+        100,
+        100
+      ],
+      "grid_pixel_scales": 1.0,
+      "scale": null,
+      "start_scale": 2.0,
+      "stop_scale": 0.01,
+      "magnification_threshold": 0.1,
+      "slot_rule": "R7",
+      "repair": false,
+      "defaults": "library defaults except the field box and magnification_threshold"
+    },
+    "used_by_fit": true
+  },
+  "point_datasets": 2,
+  "point_images": 7,
+  "scaling_members": 10,
+  "gallery_revision": "017c8673aba5a579b2cba3318a3d1bae34b9b595",
+  "truth_kind": "simulator truth (the gallery tracer.json the Simple dataset was made from)",
+  "family_tracing": "shared (AnalysisPoint.list_from)",
+  "stages_requested": null,
+  "stages_from": null,
+  "chain_wall_s": 302.69735074043274,
+  "chain_wall_excludes": [],
+  "chain_wall_note": "chain_wall_s is the sum of the sampler walls (wall_s) of the stages this row's process fitted; a stage loaded from another config (shared_from_config) is excluded and listed in chain_wall_excludes",
+  "test_mode": false,
+  "status": "complete",
+  "stages": [
+    {
+      "name": "modeling[1]",
+      "free_parameters": 11,
+      "n_live": 100,
+      "n_batch": 50,
+      "wall_s": 302.69735074043274,
+      "total_wall_s": 354.19642574599857,
+      "compile_s": 17.147916347999853,
+      "likelihood_evals": 12250,
+      "log_evidence": -12.384091192735486,
+      "log_evidence_err": null,
+      "log_evidence_err_note": "nautilus 1.0.5 exposes no log_z_err; samples_info carries only log_evidence, total_samples, time and number_live_points.",
+      "max_log_likelihood": 30.2044985819372,
+      "posterior": {
+        "0.galaxies.main_0.mass.centre_0": {
+          "median": 0.006529274168036894,
+          "sigma": 0.06217010290450524,
+          "lower_1": -0.05620214246053765,
+          "upper_1": 0.06813806334847283
+        },
+        "0.galaxies.main_0.mass.centre_1": {
+          "median": 0.02140285947484842,
+          "sigma": 0.04376756965398193,
+          "lower_1": -0.02223624108377669,
+          "upper_1": 0.06529889822418718
+        },
+        "0.galaxies.main_0.mass.r_cut": {
+          "median": 19.963901066472875,
+          "sigma": 0.24911102723082656,
+          "lower_1": 19.712025157394642,
+          "upper_1": 20.210247211856295
+        },
+        "0.galaxies.main_0.mass.sigma": {
+          "median": 329.94919414505915,
+          "sigma": 0.583801691582778,
+          "lower_1": 329.415662865764,
+          "upper_1": 330.58326624892953
+        },
+        "0.galaxies.main_1.mass.centre_0": {
+          "median": 9.991505421603897,
+          "sigma": 0.01183767128166835,
+          "lower_1": 9.979621472916985,
+          "upper_1": 10.003296815480322
+        },
+        "0.galaxies.main_1.mass.centre_1": {
+          "median": 7.990173534220161,
+          "sigma": 0.007951191710774186,
+          "lower_1": 7.98172235136119,
+          "upper_1": 7.997624734782739
+        },
+        "0.galaxies.main_1.mass.r_cut": {
+          "median": 12.09848771458433,
+          "sigma": 0.34258276426385326,
+          "lower_1": 11.761903792732783,
+          "upper_1": 12.44706932126049
+        },
+        "0.galaxies.main_1.mass.sigma": {
+          "median": 209.79633278484175,
+          "sigma": 0.3501423533275272,
+          "lower_1": 209.43007458867865,
+          "upper_1": 210.1303592953337
+        },
+        "sigma_ref": {
+          "median": 85.23651736294053,
+          "sigma": 1.7551364152656603,
+          "lower_1": 83.4891982400694,
+          "upper_1": 86.99947107060072
+        },
+        "0.galaxies.host_halo.dark.centre_0": {
+          "median": -0.003001828712449859,
+          "sigma": 0.03231072148320964,
+          "lower_1": -0.03408457278447402,
+          "upper_1": 0.030536870181945258
+        },
+        "0.galaxies.host_halo.dark.centre_1": {
+          "median": -0.008838618750858463,
+          "sigma": 0.021011167373343114,
+          "lower_1": -0.02961201447991177,
+          "upper_1": 0.012410320266774461
+        }
+      },
+      "truth_delta_sigma": {
+        "sigma_ref": 0.13475725355782803
+      },
+      "inversion_applies": false,
+      "positions_info_present": false,
+      "completed": true,
+      "resumed": false,
+      "output_path": "/home/jammy/Code/PyAutoLabs-wt/cluster-inference-tiers/autolens_inference/output/autolens/cluster/simple/modeling/modeling_image_plane/local_jax_cpu_na_fp64/seed_0/modeling[1]/66d34429cd23876a666331e9e753cb1d",
+      "use_jax": true,
+      "likelihood_evaluated": {
+        "dataset_type": "cluster",
+        "variant": "image_plane"
+      }
+    }
+  ]
+}

@@ -180,30 +180,98 @@ def test_a_family_row_pairs_with_its_optimal_profiling_record(tmp_path, family):
         assert record["profiling_record_id"] == record_id, record["profiling_unmatched_reason"]
 
 
-def test_the_cluster_model_is_the_profiled_one_and_every_parameter_has_a_truth():
+def _cluster_dataset(tmp_path, instrument):
+    """``dataset/cluster/<instrument>`` as the simulator writes it: the pinned fixture files plus
+    the main-lens and host centres (Simple: the gallery tracer's; Pandora: ``mass.csv``'s)."""
+    import shutil
+
+    import autolens as al
+    from simulators import pandora_cluster, simple_cluster
+
+    fixture = simple_cluster if instrument == "simple" else pandora_cluster
+    path = tmp_path / instrument
+    path.mkdir()
+    for filename in fixture.INPUTS:
+        shutil.copyfile(fixture.DIRECTORY / filename, path / filename)
+    if instrument == "simple":
+        lens_plane = al.from_json(file_path=path / "tracer.json").planes[0]
+        main, host = [g.mass.centre for g in lens_plane[:2]], lens_plane[-1].dark.centre
+    else:
+        *pair, halo = pandora_cluster.main_galaxies(path)
+        main, host = [g.mass.centre for g in pair], halo.dark.centre
+    al.output_to_json(obj=al.Grid2DIrregular(main), file_path=path / "main_lens_centres.json")
+    al.output_to_json(obj=al.Grid2DIrregular([host]), file_path=path / "host_halo_centre.json")
+    return path
+
+
+@pytest.mark.parametrize("instrument", _cluster.INSTRUMENTS)
+def test_the_cluster_model_is_the_profiled_one_and_every_parameter_has_a_truth(
+    tmp_path, instrument
+):
+    """The profiled cell's 11-parameter model (autolens_inference#84; the 13-parameter
+    ``dPIEMassB0Sph`` model is retired) under the search's priors: every free parameter has a
+    truth (reference value for Pandora) inside its prior, and the truth instance is the fixture
+    lens, member for member."""
     import autofit as af
     import autolens as al
 
-    context = type(
-        "Context",
-        (),
-        {
-            "main_centres": [c for c, *_ in _cluster.MAIN_LENS_PARAMS],
-            "host_centre": (0.0, 0.0),
-            "scaling_centres": [(5.5, -6.5), (-7.5, 3.0)],
-            "scaling_luminosities": [0.4, 0.32],
-            "dataset_list": [
-                type("D", (), {"name": "point_0", "redshift": 1.0}),
-                type("D", (), {"name": "point_1", "redshift": 2.0}),
-            ],
-        },
-    )
+    context = _cluster.cluster_cell(al, instrument, _cluster_dataset(tmp_path, instrument))
     model, truths = _cluster.cluster_model(af, al, context)
-    # 2 main lenses x (centre, ra, rs, b0) + one scaling b0_ref + the host centre.
-    assert model.prior_count == 13
-    assert len(truths) == 13
-    assert truths["galaxies.main_0.mass.rs"] == 20.0 and truths["galaxies.main_1.mass.b0"] == 1.2
-    assert _cluster.SCALING_B0_REF in truths.values()
+    # 2 main galaxies x (centre, r_cut, sigma) + one member sigma_ref + the host centre.
+    assert model.prior_count == 11
+    assert len(truths) == 11
+    expected_members = 10 if instrument == "simple" else 188
+    assert len(context.members) == expected_members
+    assert len(context.dataset_list) == (2 if instrument == "simple" else 7)
+    sigma_ref = 85.0 if instrument == "simple" else 150.0
+    # The shared member normalisation (posterior key `sigma_ref`).
+    assert truths["sigma_ref"] == sigma_ref
+    if instrument == "simple":
+        assert truths["galaxies.main_0.mass.sigma"] == 330.0
+        assert truths["galaxies.main_1.mass.r_cut"] == 12.0
+    else:
+        assert truths["galaxies.main_0.mass.sigma"] == 290.0
+        assert "reference model, not a truth" in _cluster.TRUTH_KIND[instrument]
+    for prior, value in zip(
+        model.priors_ordered_by_id, _cluster.truth_vector(model, truths), strict=True
+    ):
+        if isinstance(prior, af.UniformPrior):
+            assert prior.lower_limit == value / _cluster.PRIOR_BOX[instrument]
+            assert prior.upper_limit == value * _cluster.PRIOR_BOX[instrument]
+
+    instance = model.instance_from_vector(vector=_cluster.truth_vector(model, truths))
+    members = [g for name, g in instance.galaxies.items() if name.startswith("scaling_")]
+    if instrument == "simple":
+        reference = al.from_json(file_path=tmp_path / "simple" / "tracer.json").planes[0][2:-1]
+        for got, want in zip(members, reference, strict=True):
+            assert got.mass.sigma == pytest.approx(want.mass.sigma, rel=1e-12)
+            assert got.mass.r_cut == want.mass.r_cut
+            assert tuple(got.mass.centre) == tuple(want.mass.centre)
+    else:
+        # The gallery's member relation: sigma = 150 L^0.25 km/s, r_cut = 5 L^0.7 arcsec.
+        table = al.galaxy_table_from_csv(file_path=tmp_path / "pandora" / "scaling_galaxies.csv")
+        for got, lum in zip(members, table.luminosities, strict=True):
+            assert got.mass.sigma == pytest.approx(150.0 * lum**0.25, rel=1e-12)
+            assert got.mass.r_cut == pytest.approx(5.0 * lum**0.7, rel=1e-12)
+
+
+def test_the_image_plane_solver_is_the_certified_one_on_the_profiled_field():
+    """Profiling's ``build_solver(..., point_solver="certified")``: the field box is the standard
+    grid's extent (Simple +-50", Pandora +-60")."""
+    import autolens as al
+
+    for instrument, half in (("simple", 50.0), ("pandora", 60.0)):
+        solver = _cluster.build_solver(al, _cluster.SOLVERS[instrument])
+        assert isinstance(solver, al.CertifiedPointSolver)
+        assert (solver.y_min, solver.y_max) == (-half, half)
+        assert (solver.x_min, solver.x_max) == (-half, half)
+        assert solver.magnification_threshold == 0.1
+
+
+def test_macs_j0416_is_refused_with_its_todo(capsys):
+    leg = type("Leg", (), {"instrument": "macs_j0416", "config_name": "hpc_ral_jax_cpu_na_fp64"})
+    assert _cluster.IMAGE_PLANE.load(leg) == 2
+    assert "autolens_inference#84" in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------------------

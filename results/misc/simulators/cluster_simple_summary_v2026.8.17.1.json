@@ -26,35 +26,38 @@
     ]
   },
   "phases": {
-    "setup_imaging_grid": 0.15592914901208133,
-    "setup_galaxies": 0.006898544961586595,
-    "setup_tracer": 8.777296170592308e-05,
-    "register_pytrees": 0.4976684250868857,
-    "solver_build": 0.03399247501511127,
-    "jitted_solve_src0_lower": 11.224042437970638,
-    "jitted_solve_src0_compile": 11.818661287077703,
-    "jitted_solve_src0_first_call": 0.09242649795487523,
-    "jitted_solve_src0_steady_x3": 0.2569995929952711,
-    "jitted_solve_src1_lower": 3.186052758945152,
-    "jitted_solve_src1_compile": 12.404788749990985,
-    "jitted_solve_src1_first_call": 0.08925403794273734,
-    "jitted_solve_src1_steady_x3": 0.2547580039827153,
-    "setup_psf_simulator": 0.0024189819814637303,
-    "via_tracer_from": 8.7134198800195,
-    "output_fits": 0.2430333230877295,
-    "output_scaling_galaxies_csv": 0.0005399370566010475,
-    "output_point_datasets": 0.002265437040477991,
-    "output_json": 0.010586092947050929
+    "load_gallery_truth": 0.020248539000021992,
+    "setup_imaging_grid": 0.25778906600316986,
+    "register_pytrees": 0.3872051409998676,
+    "solver_build": 0.049207187999854796,
+    "jitted_solve_src0_lower": 15.41183006799838,
+    "jitted_solve_src0_compile": 0.975293915002112,
+    "jitted_solve_src0_first_call": 0.08292843500021263,
+    "jitted_solve_src0_steady_x3": 0.29711943399888696,
+    "jitted_solve_src1_lower": 4.697568969997519,
+    "jitted_solve_src1_compile": 0.9617170309975336,
+    "jitted_solve_src1_first_call": 0.08106206899901736,
+    "jitted_solve_src1_steady_x3": 0.28227819300082047,
+    "setup_psf_simulator": 0.0005899330026295502,
+    "via_tracer_from": 13.04241776300114,
+    "output_fits": 0.07573946800039266,
+    "output_gallery_catalogue": 0.002200432001700392,
+    "output_json": 0.0010407570007373579
   },
   "diagnostic": {
-    "solver_compile_total_s": 24.223450037068687,
-    "solver_lower_total_s": 14.41009519691579,
-    "solver_steady_total_s": 0.5117575969779864,
-    "via_tracer_from_s": 8.7134198800195,
-    "compile_vs_via_tracer_ratio": 2.78
+    "solver_compile_total_s": 1.9370109459996456,
+    "solver_lower_total_s": 20.1093990379959,
+    "solver_steady_total_s": 0.5793976269997074,
+    "via_tracer_from_s": 13.04241776300114,
+    "compile_vs_via_tracer_ratio": 0.15
   },
+  "gallery_revision": "017c8673aba5a579b2cba3318a3d1bae34b9b595",
+  "observed_counts": [
+    5,
+    2
+  ],
   "positions_found": {
     "src0": 5,
-    "src1": 3
+    "src1": 2
   }
 }
