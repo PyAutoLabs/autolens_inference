@@ -88,14 +88,14 @@
     "galaxies.lens_2.mass.ell_comps_0": 0.0193358197077731,
     "galaxies.lens_2.mass.ell_comps_1": 0.05161610241182591,
     "galaxies.lens_2.mass.slope": 1.9968337486290153,
-    "galaxies.source_0.bulge.profile_list.0.centre_0": -0.1980413257888209,
-    "galaxies.source_0.bulge.profile_list.0.centre_1": -0.4505198202835706,
-    "galaxies.source_0.bulge.profile_list.0.ell_comps_0": -0.18083167964086197,
-    "galaxies.source_0.bulge.profile_list.0.ell_comps_1": 0.10885473557132791,
-    "galaxies.source_1.bulge.profile_list.0.centre_0": 0.05124135509841213,
-    "galaxies.source_1.bulge.profile_list.0.centre_1": -0.00013830811246957924,
-    "galaxies.source_1.bulge.profile_list.0.ell_comps_0": 0.09587664750384073,
-    "galaxies.source_1.bulge.profile_list.0.ell_comps_1": -0.053982297772501874
+    "galaxies.source_0.bulge.profile_list.0.centre_0": 0.05124135509841213,
+    "galaxies.source_0.bulge.profile_list.0.centre_1": -0.00013830811246957924,
+    "galaxies.source_0.bulge.profile_list.0.ell_comps_0": 0.09587664750384073,
+    "galaxies.source_0.bulge.profile_list.0.ell_comps_1": -0.053982297772501874,
+    "galaxies.source_1.bulge.profile_list.0.centre_0": -0.1980413257888209,
+    "galaxies.source_1.bulge.profile_list.0.centre_1": -0.4505198202835706,
+    "galaxies.source_1.bulge.profile_list.0.ell_comps_0": -0.18083167964086197,
+    "galaxies.source_1.bulge.profile_list.0.ell_comps_1": 0.10885473557132791
   },
   "max_log_likelihood": 26346.68554015902,
   "measured_at": "2026-12-03T21:34:03.028951Z",
@@ -290,52 +290,52 @@
       "upper_1": 1.9955051121977965
     },
     "galaxies.source_0.bulge.profile_list.0.centre_0": {
-      "lower_1": -0.19734750796498518,
-      "median": -0.1956166529591189,
-      "sigma": 0.0018414535250821235,
-      "upper_1": -0.19366460091482093
-    },
-    "galaxies.source_0.bulge.profile_list.0.centre_1": {
-      "lower_1": -0.45310986396029335,
-      "median": -0.4516297008595407,
-      "sigma": 0.001389865466990825,
-      "upper_1": -0.4503301330263117
-    },
-    "galaxies.source_0.bulge.profile_list.0.ell_comps_0": {
-      "lower_1": -0.18390431446258204,
-      "median": -0.1810537417218783,
-      "sigma": 0.002823967398210128,
-      "upper_1": -0.17825637966616178
-    },
-    "galaxies.source_0.bulge.profile_list.0.ell_comps_1": {
-      "lower_1": 0.10293468049975948,
-      "median": 0.10579790324025454,
-      "sigma": 0.002843533318485081,
-      "upper_1": 0.10862174713672965
-    },
-    "galaxies.source_1.bulge.profile_list.0.centre_0": {
       "lower_1": 0.05211823967428367,
       "median": 0.05408510934616415,
       "sigma": 0.002002960574487303,
       "upper_1": 0.05612416082325827
     },
-    "galaxies.source_1.bulge.profile_list.0.centre_1": {
+    "galaxies.source_0.bulge.profile_list.0.centre_1": {
       "lower_1": -0.0019200285422323999,
       "median": -0.0006276492708434959,
       "sigma": 0.0012768235769712475,
       "upper_1": 0.0006336186117100952
     },
-    "galaxies.source_1.bulge.profile_list.0.ell_comps_0": {
+    "galaxies.source_0.bulge.profile_list.0.ell_comps_0": {
       "lower_1": 0.09409056066931795,
       "median": 0.09534601988153549,
       "sigma": 0.0012289928475928205,
       "upper_1": 0.09654854636450359
     },
-    "galaxies.source_1.bulge.profile_list.0.ell_comps_1": {
+    "galaxies.source_0.bulge.profile_list.0.ell_comps_1": {
       "lower_1": -0.05595701804628661,
       "median": -0.054805834598791216,
       "sigma": 0.0011409165951283516,
       "upper_1": -0.05367518485602991
+    },
+    "galaxies.source_1.bulge.profile_list.0.centre_0": {
+      "lower_1": -0.19734750796498518,
+      "median": -0.1956166529591189,
+      "sigma": 0.0018414535250821235,
+      "upper_1": -0.19366460091482093
+    },
+    "galaxies.source_1.bulge.profile_list.0.centre_1": {
+      "lower_1": -0.45310986396029335,
+      "median": -0.4516297008595407,
+      "sigma": 0.001389865466990825,
+      "upper_1": -0.4503301330263117
+    },
+    "galaxies.source_1.bulge.profile_list.0.ell_comps_0": {
+      "lower_1": -0.18390431446258204,
+      "median": -0.1810537417218783,
+      "sigma": 0.002823967398210128,
+      "upper_1": -0.17825637966616178
+    },
+    "galaxies.source_1.bulge.profile_list.0.ell_comps_1": {
+      "lower_1": 0.10293468049975948,
+      "median": 0.10579790324025454,
+      "sigma": 0.002843533318485081,
+      "upper_1": 0.10862174713672965
     },
     "gamma_1": {
       "lower_1": 0.04007961597357922,
@@ -379,6 +379,7 @@
   "slurm_array_job_id": "419965",
   "slurm_array_task_id": "1",
   "slurm_job_id": "419965_1",
+  "source_labels_relabelled": true,
   "status": "complete",
   "target": "hst/multi_galaxy_hard_mge/seed1",
   "test_mode": false,

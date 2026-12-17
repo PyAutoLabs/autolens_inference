@@ -720,4 +720,14 @@ row is flagged `resumed`.
 - Every run is judged on mode (max log L against 26,338.2 at the truth), not on wall time. A fast run
   in a wrong mode is not a result.
 
+**Source labels (autolens_inference#79, 2026-12-09).** The two sources sit at the same redshift and
+had identical centre priors, so a run could land with `source_0` and `source_1` swapped. Legs I
+(`nss_live500_del100_mcmc20`) and B (`nss_live500_del250_mcmc5`) did. Their rows were put back into
+truth order by `scripts/misc/tooling/relabel_multi_galaxy_hard_sources.py`: the source entries of
+`posterior` and `max_likelihood_parameters` are swapped, `truths` are unchanged, and each row carries
+`source_labels_relabelled: true`. No other row changed; wrong-mode and failed rows are left alone.
+New runs give each source centre a Gaussian prior with sigma 0.1 arcsec on its rough source-plane
+position, so the labels can no longer swap, and record `prior_policy: realistic_source_centres`.
+Rows above keep `prior_policy: realistic`. N stays 40.
+
 **Next.** autolens_profiling#544 phase 2 (the pixelized N = 40 cell) is unblocked once this PR merges.
