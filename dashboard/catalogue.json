@@ -19,16 +19,16 @@
     },
     "observed": {
       "archived_records": 142,
-      "execution_complete": 869,
-      "execution_failed": 7,
+      "execution_complete": 881,
+      "execution_failed": 8,
       "execution_stopped_early": 7,
-      "records": 883,
-      "runs": 247
+      "records": 896,
+      "runs": 254
     }
   },
   "evidence_updated_at": null,
   "evidence_updated_at_reason": "Legacy result rows do not record measurement timestamps",
-  "generated_at": "2026-12-17T19:53:24Z",
+  "generated_at": "2026-12-17T19:59:48Z",
   "generation_basis": "Source commit timestamp; not a measurement or check-in time",
   "limitations": [
     "No scientific acceptance or convergence inferred from process completion; acceptance is accepted only where a declared human ruling of record names the run and its fit-quality criterion holds (scientific.reason)",
@@ -356,9 +356,170 @@
       "stage": "mass_total[1]"
     }
   ],
-  "producer_revision": "eb251ee45b815c310bf10e81678d98a72c35bb7f",
+  "producer_revision": "2d5e0238470f885083084c6cfb4e19710dcb1d06",
   "project": "autolens_inference",
   "records": [
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/image_plane/pandora/modeling_image_plane/seed0",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsImagePairRepeatSolved",
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "memo": "off",
+        "release_pin": null,
+        "results_tag": null,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_image_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "pandora"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "84ba4ed911ac3a1f7904f526964b4a6005596b77",
+        "PyAutoFit": "69e10466649447abbf7269f9964547126ab45dd9",
+        "PyAutoGalaxy": "58cbc5b39fb6b1be0b0b7b3ce15cddfcfcfb205e",
+        "PyAutoLens": "2e573173d97abdb7f7f6fcaaa50cea691507929e",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/image_plane/pandora/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": null,
+        "reason": "failed: SystemExit: 143",
+        "status": "failed: SystemExit: 143"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/image_plane/pandora/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "image_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 0,
+      "setup_id": null,
+      "setup_id_reason": "Historical result does not identify a supported setup",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "cluster/image_plane/pandora/modeling_image_plane/seed0",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "setup_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "total_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": null
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "execution.completed": "No pipeline-wide completion marker is recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result",
+        "timings": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
     {
       "archived": false,
       "backend": "jax_gpu",
@@ -2467,6 +2628,410 @@
       "archived": false,
       "backend": "jax_cpu",
       "comparison": {
+        "declared_target": "cluster/image_plane/simple/modeling_image_plane/seed0",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsImagePairRepeatSolved",
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "memo": "off",
+        "release_pin": null,
+        "results_tag": null,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_image_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "simple"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+        "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+        "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+        "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/image_plane/simple/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": null,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/image_plane/simple/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "image_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 0,
+      "setup_id": "cluster/image_plane/simple",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "cluster/image_plane/simple/modeling_image_plane/seed0",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "setup_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "total_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": null
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "execution.completed": "No pipeline-wide completion marker is recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result",
+        "timings": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/image_plane/simple/modeling_image_plane/seed0",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsImagePairRepeatSolved",
+        "free_parameters": 11,
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "likelihood_evaluated": {
+          "dataset_type": "cluster",
+          "variant": "image_plane"
+        },
+        "memo": "off",
+        "n_batch": 50,
+        "n_live": 100,
+        "release_pin": null,
+        "results_tag": null,
+        "resumed": false,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_image_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "simple"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+        "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+        "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+        "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "available",
+        "values": {
+          "inversion_applies": false,
+          "likelihood_evals": 12250,
+          "log_evidence": -12.384091192735486,
+          "log_evidence_err_note": "nautilus 1.0.5 exposes no log_z_err; samples_info carries only log_evidence, total_samples, time and number_live_points.",
+          "max_log_likelihood": 30.2044985819372,
+          "positions_info_present": false,
+          "posterior": {
+            "0.galaxies.host_halo.dark.centre_0": {
+              "lower_1": -0.03408457278447402,
+              "median": -0.003001828712449859,
+              "sigma": 0.03231072148320964,
+              "upper_1": 0.030536870181945258
+            },
+            "0.galaxies.host_halo.dark.centre_1": {
+              "lower_1": -0.02961201447991177,
+              "median": -0.008838618750858463,
+              "sigma": 0.021011167373343114,
+              "upper_1": 0.012410320266774461
+            },
+            "0.galaxies.main_0.mass.centre_0": {
+              "lower_1": -0.05620214246053765,
+              "median": 0.006529274168036894,
+              "sigma": 0.06217010290450524,
+              "upper_1": 0.06813806334847283
+            },
+            "0.galaxies.main_0.mass.centre_1": {
+              "lower_1": -0.02223624108377669,
+              "median": 0.02140285947484842,
+              "sigma": 0.04376756965398193,
+              "upper_1": 0.06529889822418718
+            },
+            "0.galaxies.main_0.mass.r_cut": {
+              "lower_1": 19.712025157394642,
+              "median": 19.963901066472875,
+              "sigma": 0.24911102723082656,
+              "upper_1": 20.210247211856295
+            },
+            "0.galaxies.main_0.mass.sigma": {
+              "lower_1": 329.415662865764,
+              "median": 329.94919414505915,
+              "sigma": 0.583801691582778,
+              "upper_1": 330.58326624892953
+            },
+            "0.galaxies.main_1.mass.centre_0": {
+              "lower_1": 9.979621472916985,
+              "median": 9.991505421603897,
+              "sigma": 0.01183767128166835,
+              "upper_1": 10.003296815480322
+            },
+            "0.galaxies.main_1.mass.centre_1": {
+              "lower_1": 7.98172235136119,
+              "median": 7.990173534220161,
+              "sigma": 0.007951191710774186,
+              "upper_1": 7.997624734782739
+            },
+            "0.galaxies.main_1.mass.r_cut": {
+              "lower_1": 11.761903792732783,
+              "median": 12.09848771458433,
+              "sigma": 0.34258276426385326,
+              "upper_1": 12.44706932126049
+            },
+            "0.galaxies.main_1.mass.sigma": {
+              "lower_1": 209.43007458867865,
+              "median": 209.79633278484175,
+              "sigma": 0.3501423533275272,
+              "upper_1": 210.1303592953337
+            },
+            "sigma_ref": {
+              "lower_1": 83.4891982400694,
+              "median": 85.23651736294053,
+              "sigma": 1.7551364152656603,
+              "upper_1": 86.99947107060072
+            }
+          },
+          "truth_delta_sigma": {
+            "sigma_ref": 0.13475725355782803
+          }
+        }
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/image_plane/simple/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": true,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/image_plane/simple/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json#stage-4066153148bc7e45",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "image_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": "results/cluster/image_plane/simple/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json",
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 0,
+      "setup_id": "cluster/image_plane/simple",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": "modeling[1]",
+      "target": "cluster/image_plane/simple/modeling_image_plane/seed0",
+      "timings": {
+        "compile_s": 17.147916347999853,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": 302.69735074043274,
+        "setup_s": null,
+        "total_s": 354.19642574599857
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
         "declared_target": "cluster/image_plane/simple/modeling_image_plane/seed1",
         "group": null,
         "note": "Declared target is not a verified comparison group; no ranking"
@@ -2853,6 +3418,410 @@
         "sampling_s": 330.22371196746826,
         "setup_s": null,
         "total_s": 772.0991412980002
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/image_plane/simple/modeling_image_plane/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsImagePairRepeatSolved",
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "memo": "off",
+        "release_pin": null,
+        "results_tag": null,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_image_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "simple"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+        "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+        "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+        "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/image_plane/simple/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": null,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/image_plane/simple/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "image_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "cluster/image_plane/simple",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "cluster/image_plane/simple/modeling_image_plane/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "setup_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "total_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": null
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "execution.completed": "No pipeline-wide completion marker is recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result",
+        "timings": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/image_plane/simple/modeling_image_plane/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsImagePairRepeatSolved",
+        "free_parameters": 11,
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "likelihood_evaluated": {
+          "dataset_type": "cluster",
+          "variant": "image_plane"
+        },
+        "memo": "off",
+        "n_batch": 50,
+        "n_live": 100,
+        "release_pin": null,
+        "results_tag": null,
+        "resumed": false,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_image_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "simple"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+        "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+        "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+        "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "available",
+        "values": {
+          "inversion_applies": false,
+          "likelihood_evals": 12050,
+          "log_evidence": -12.373320400569135,
+          "log_evidence_err_note": "nautilus 1.0.5 exposes no log_z_err; samples_info carries only log_evidence, total_samples, time and number_live_points.",
+          "max_log_likelihood": 30.222599497836473,
+          "positions_info_present": false,
+          "posterior": {
+            "0.galaxies.host_halo.dark.centre_0": {
+              "lower_1": -0.031670402783430446,
+              "median": 0.0005597919350002845,
+              "sigma": 0.03150905410910931,
+              "upper_1": 0.03134770543478817
+            },
+            "0.galaxies.host_halo.dark.centre_1": {
+              "lower_1": -0.029422819065854408,
+              "median": -0.009053784403451823,
+              "sigma": 0.020311638556673894,
+              "upper_1": 0.01120045804749338
+            },
+            "0.galaxies.main_0.mass.centre_0": {
+              "lower_1": -0.059218958626549204,
+              "median": 0.001481189808295298,
+              "sigma": 0.060675676011110596,
+              "upper_1": 0.06213239339567199
+            },
+            "0.galaxies.main_0.mass.centre_1": {
+              "lower_1": -0.01754926361103545,
+              "median": 0.02535229528175924,
+              "sigma": 0.043806085588628085,
+              "upper_1": 0.07006290756622072
+            },
+            "0.galaxies.main_0.mass.r_cut": {
+              "lower_1": 19.716165436637574,
+              "median": 19.984770476096962,
+              "sigma": 0.2777610767235448,
+              "upper_1": 20.271687590084664
+            },
+            "0.galaxies.main_0.mass.sigma": {
+              "lower_1": 329.3273515750554,
+              "median": 329.9915174748916,
+              "sigma": 0.6180308308445888,
+              "upper_1": 330.56341323674457
+            },
+            "0.galaxies.main_1.mass.centre_0": {
+              "lower_1": 9.980678643685792,
+              "median": 9.99165982218715,
+              "sigma": 0.01142500976856553,
+              "upper_1": 10.003528663222923
+            },
+            "0.galaxies.main_1.mass.centre_1": {
+              "lower_1": 7.981586091396779,
+              "median": 7.98965453113985,
+              "sigma": 0.008264622127171606,
+              "upper_1": 7.998115335651122
+            },
+            "0.galaxies.main_1.mass.r_cut": {
+              "lower_1": 11.701431134869667,
+              "median": 12.059160174613792,
+              "sigma": 0.36001539167342056,
+              "upper_1": 12.421461918216508
+            },
+            "0.galaxies.main_1.mass.sigma": {
+              "lower_1": 209.443660371654,
+              "median": 209.7843517966596,
+              "sigma": 0.34205386429739804,
+              "upper_1": 210.1277681002488
+            },
+            "sigma_ref": {
+              "lower_1": 83.64688843176647,
+              "median": 85.30732022441376,
+              "sigma": 1.693851344172316,
+              "upper_1": 87.0345911201111
+            }
+          },
+          "truth_delta_sigma": {
+            "sigma_ref": 0.181432819043472
+          }
+        }
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/image_plane/simple/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": true,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/image_plane/simple/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json#stage-4066153148bc7e45",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "image_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": "results/cluster/image_plane/simple/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json",
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "cluster/image_plane/simple",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": "modeling[1]",
+      "target": "cluster/image_plane/simple/modeling_image_plane/seed1",
+      "timings": {
+        "compile_s": 14.494305639000231,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": 306.81402945518494,
+        "setup_s": null,
+        "total_s": 357.76906735100056
       },
       "unknown_reasons": {
         "dataset.id": "Dataset content identity not recorded",
@@ -3689,6 +4658,818 @@
         "sampling_s": 334.867228269577,
         "setup_s": null,
         "total_s": 1223.2681212900206
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/source_plane/pandora/modeling_source_plane/seed0",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsSourceSolved",
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "memo": "off",
+        "release_pin": null,
+        "results_tag": null,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_source_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "pandora"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+        "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+        "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+        "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/source_plane/pandora/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": null,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/source_plane/pandora/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "source_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 0,
+      "setup_id": null,
+      "setup_id_reason": "Historical result does not identify a supported setup",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "cluster/source_plane/pandora/modeling_source_plane/seed0",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "setup_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "total_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": null
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "execution.completed": "No pipeline-wide completion marker is recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result",
+        "timings": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/source_plane/pandora/modeling_source_plane/seed0",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsSourceSolved",
+        "free_parameters": 11,
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "likelihood_evaluated": {
+          "dataset_type": "cluster",
+          "variant": "source_plane"
+        },
+        "memo": "off",
+        "n_batch": 50,
+        "n_live": 100,
+        "release_pin": null,
+        "results_tag": null,
+        "resumed": false,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_source_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "pandora"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+        "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+        "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+        "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "available",
+        "values": {
+          "inversion_applies": false,
+          "likelihood_evals": 10700,
+          "log_evidence": -1126.1810392417942,
+          "log_evidence_err_note": "nautilus 1.0.5 exposes no log_z_err; samples_info carries only log_evidence, total_samples, time and number_live_points.",
+          "max_log_likelihood": -1090.4399330231108,
+          "positions_info_present": false,
+          "posterior": {
+            "0.galaxies.host_halo.dark.centre_0": {
+              "lower_1": -32.44204114639409,
+              "median": -32.36822226062076,
+              "sigma": 0.07024048459890508,
+              "upper_1": -32.30156017719628
+            },
+            "0.galaxies.host_halo.dark.centre_1": {
+              "lower_1": 15.844614655706405,
+              "median": 15.905870052693855,
+              "sigma": 0.06551932691451423,
+              "upper_1": 15.975653309535433
+            },
+            "0.galaxies.main_0.mass.centre_0": {
+              "lower_1": -30.831487373533157,
+              "median": -30.750276385185845,
+              "sigma": 0.08122971104815768,
+              "upper_1": -30.669027951436842
+            },
+            "0.galaxies.main_0.mass.centre_1": {
+              "lower_1": 14.016650710795343,
+              "median": 14.094918676215261,
+              "sigma": 0.0821979160916575,
+              "upper_1": 14.181046542978658
+            },
+            "0.galaxies.main_0.mass.r_cut": {
+              "lower_1": 4.2340492471384055,
+              "median": 4.752196251140819,
+              "sigma": 0.6408254985038933,
+              "upper_1": 5.515700244146192
+            },
+            "0.galaxies.main_0.mass.sigma": {
+              "lower_1": 60.1614458953466,
+              "median": 64.62804640789679,
+              "sigma": 4.559548111678318,
+              "upper_1": 69.28054211870324
+            },
+            "0.galaxies.main_1.mass.centre_0": {
+              "lower_1": -10.793237018792777,
+              "median": -10.743987965056395,
+              "sigma": 0.04599309200657942,
+              "upper_1": -10.701250834779618
+            },
+            "0.galaxies.main_1.mass.centre_1": {
+              "lower_1": -3.9536418140138228,
+              "median": -3.8950971363956537,
+              "sigma": 0.054945404917898344,
+              "upper_1": -3.843751004178026
+            },
+            "0.galaxies.main_1.mass.r_cut": {
+              "lower_1": 5.690413725155891,
+              "median": 5.865906634904266,
+              "sigma": 0.18243038261946287,
+              "upper_1": 6.055274490394817
+            },
+            "0.galaxies.main_1.mass.sigma": {
+              "lower_1": 765.3531333671806,
+              "median": 775.3936537405391,
+              "sigma": 9.098122625588587,
+              "upper_1": 783.5493786183578
+            },
+            "sigma_ref": {
+              "lower_1": 316.0492516325755,
+              "median": 320.33366989423877,
+              "sigma": 4.660379662699796,
+              "upper_1": 325.37001095797507
+            }
+          },
+          "truth_delta_sigma": {
+            "sigma_ref": 36.54931190639586
+          }
+        }
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/source_plane/pandora/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": true,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/source_plane/pandora/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json#stage-4066153148bc7e45",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "source_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": "results/cluster/source_plane/pandora/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json",
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 0,
+      "setup_id": null,
+      "setup_id_reason": "Historical result does not identify a supported setup",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": "modeling[1]",
+      "target": "cluster/source_plane/pandora/modeling_source_plane/seed0",
+      "timings": {
+        "compile_s": 13.983038703001512,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": 214.14536333084106,
+        "setup_s": null,
+        "total_s": 2241.177964252998
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/source_plane/pandora/modeling_source_plane/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsSourceSolved",
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "memo": "off",
+        "release_pin": null,
+        "results_tag": null,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_source_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "pandora"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "84ba4ed911ac3a1f7904f526964b4a6005596b77",
+        "PyAutoFit": "69e10466649447abbf7269f9964547126ab45dd9",
+        "PyAutoGalaxy": "58cbc5b39fb6b1be0b0b7b3ce15cddfcfcfb205e",
+        "PyAutoLens": "2e573173d97abdb7f7f6fcaaa50cea691507929e",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/source_plane/pandora/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": null,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/source_plane/pandora/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "source_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": null,
+      "setup_id_reason": "Historical result does not identify a supported setup",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "cluster/source_plane/pandora/modeling_source_plane/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "setup_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "total_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": null
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "execution.completed": "No pipeline-wide completion marker is recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result",
+        "timings": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/source_plane/pandora/modeling_source_plane/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsSourceSolved",
+        "free_parameters": 11,
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "likelihood_evaluated": {
+          "dataset_type": "cluster",
+          "variant": "source_plane"
+        },
+        "memo": "off",
+        "n_batch": 50,
+        "n_live": 100,
+        "release_pin": null,
+        "results_tag": null,
+        "resumed": false,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_source_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "pandora"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "84ba4ed911ac3a1f7904f526964b4a6005596b77",
+        "PyAutoFit": "69e10466649447abbf7269f9964547126ab45dd9",
+        "PyAutoGalaxy": "58cbc5b39fb6b1be0b0b7b3ce15cddfcfcfb205e",
+        "PyAutoLens": "2e573173d97abdb7f7f6fcaaa50cea691507929e",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "available",
+        "values": {
+          "inversion_applies": false,
+          "likelihood_evals": 14100,
+          "log_evidence": -1104.3290921573687,
+          "log_evidence_err_note": "nautilus 1.0.5 exposes no log_z_err; samples_info carries only log_evidence, total_samples, time and number_live_points.",
+          "max_log_likelihood": -1059.6347704595378,
+          "positions_info_present": false,
+          "posterior": {
+            "0.galaxies.host_halo.dark.centre_0": {
+              "lower_1": -32.415800503965016,
+              "median": -32.346046800550184,
+              "sigma": 0.07162890301329483,
+              "upper_1": -32.27254269793843
+            },
+            "0.galaxies.host_halo.dark.centre_1": {
+              "lower_1": 15.884405698089456,
+              "median": 15.930715003022584,
+              "sigma": 0.0535024841694538,
+              "upper_1": 15.991410666428363
+            },
+            "0.galaxies.main_0.mass.centre_0": {
+              "lower_1": -30.81932529791216,
+              "median": -30.74630651434495,
+              "sigma": 0.07424160539698299,
+              "upper_1": -30.670842087118196
+            },
+            "0.galaxies.main_0.mass.centre_1": {
+              "lower_1": 13.989199968361303,
+              "median": 14.062765765333943,
+              "sigma": 0.07292209488955503,
+              "upper_1": 14.135044158140413
+            },
+            "0.galaxies.main_0.mass.r_cut": {
+              "lower_1": 4.536769174457415,
+              "median": 6.8273033753205254,
+              "sigma": 6.554378444460516,
+              "upper_1": 17.645526063378448
+            },
+            "0.galaxies.main_0.mass.sigma": {
+              "lower_1": 58.77440307275781,
+              "median": 60.62450104369123,
+              "sigma": 4.624192544602938,
+              "upper_1": 68.02278816196369
+            },
+            "0.galaxies.main_1.mass.centre_0": {
+              "lower_1": -10.789843169115207,
+              "median": -10.742695861072956,
+              "sigma": 0.05737702409230305,
+              "upper_1": -10.6750891209306
+            },
+            "0.galaxies.main_1.mass.centre_1": {
+              "lower_1": -3.92750251515402,
+              "median": -3.867947520835733,
+              "sigma": 0.06826987708923227,
+              "upper_1": -3.7909627609755554
+            },
+            "0.galaxies.main_1.mass.r_cut": {
+              "lower_1": 4.4276595435958965,
+              "median": 4.854414017602604,
+              "sigma": 0.3371431864699974,
+              "upper_1": 5.101945916535891
+            },
+            "0.galaxies.main_1.mass.sigma": {
+              "lower_1": 841.7915809391627,
+              "median": 858.003435245103,
+              "sigma": 28.82834220133452,
+              "upper_1": 899.4482653418318
+            },
+            "sigma_ref": {
+              "lower_1": 315.7502299139233,
+              "median": 318.7319268269294,
+              "sigma": 3.0269215749450495,
+              "upper_1": 321.8040730638134
+            }
+          },
+          "truth_delta_sigma": {
+            "sigma_ref": 55.74373919152251
+          }
+        }
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/source_plane/pandora/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": true,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/source_plane/pandora/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json#stage-4066153148bc7e45",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "source_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": "results/cluster/source_plane/pandora/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json",
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": null,
+      "setup_id_reason": "Historical result does not identify a supported setup",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": "modeling[1]",
+      "target": "cluster/source_plane/pandora/modeling_source_plane/seed1",
+      "timings": {
+        "compile_s": 15.897993252998276,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": 451.89721632003784,
+        "setup_s": null,
+        "total_s": 2032.2245321670016
       },
       "unknown_reasons": {
         "dataset.id": "Dataset content identity not recorded",
@@ -5823,6 +7604,410 @@
       "archived": false,
       "backend": "jax_cpu",
       "comparison": {
+        "declared_target": "cluster/source_plane/simple/modeling_source_plane/seed0",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsSourceSolved",
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "memo": "off",
+        "release_pin": null,
+        "results_tag": null,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_source_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "simple"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+        "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+        "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+        "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/source_plane/simple/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": null,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/source_plane/simple/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "source_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 0,
+      "setup_id": "cluster/source_plane/simple",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "cluster/source_plane/simple/modeling_source_plane/seed0",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "setup_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "total_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": null
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "execution.completed": "No pipeline-wide completion marker is recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result",
+        "timings": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/source_plane/simple/modeling_source_plane/seed0",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsSourceSolved",
+        "free_parameters": 11,
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "likelihood_evaluated": {
+          "dataset_type": "cluster",
+          "variant": "source_plane"
+        },
+        "memo": "off",
+        "n_batch": 50,
+        "n_live": 100,
+        "release_pin": null,
+        "results_tag": null,
+        "resumed": false,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_source_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "simple"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+        "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+        "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+        "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "available",
+        "values": {
+          "inversion_applies": false,
+          "likelihood_evals": 12250,
+          "log_evidence": -8.962318577184913,
+          "log_evidence_err_note": "nautilus 1.0.5 exposes no log_z_err; samples_info carries only log_evidence, total_samples, time and number_live_points.",
+          "max_log_likelihood": 33.590285058969584,
+          "positions_info_present": false,
+          "posterior": {
+            "0.galaxies.host_halo.dark.centre_0": {
+              "lower_1": -0.036150291706212125,
+              "median": -0.002011083231154511,
+              "sigma": 0.03440014381432016,
+              "upper_1": 0.03264999592242819
+            },
+            "0.galaxies.host_halo.dark.centre_1": {
+              "lower_1": -0.030728422343172378,
+              "median": -0.007802167915885568,
+              "sigma": 0.022110948832506826,
+              "upper_1": 0.013493475321841272
+            },
+            "0.galaxies.main_0.mass.centre_0": {
+              "lower_1": -0.06293362626575799,
+              "median": 0.004839176662401932,
+              "sigma": 0.06959856080266599,
+              "upper_1": 0.07626349533957401
+            },
+            "0.galaxies.main_0.mass.centre_1": {
+              "lower_1": -0.023897215818642452,
+              "median": 0.021840094754157786,
+              "sigma": 0.04539563619090134,
+              "upper_1": 0.06689405656316022
+            },
+            "0.galaxies.main_0.mass.r_cut": {
+              "lower_1": 19.703337084966968,
+              "median": 19.99108555751139,
+              "sigma": 0.2649156558407455,
+              "upper_1": 20.23316839664846
+            },
+            "0.galaxies.main_0.mass.sigma": {
+              "lower_1": 329.3691339292772,
+              "median": 329.9369520265143,
+              "sigma": 0.603678353279463,
+              "upper_1": 330.57649063583614
+            },
+            "0.galaxies.main_1.mass.centre_0": {
+              "lower_1": 9.98032170917322,
+              "median": 9.991835954510593,
+              "sigma": 0.011325403627552078,
+              "upper_1": 10.002972516428324
+            },
+            "0.galaxies.main_1.mass.centre_1": {
+              "lower_1": 7.9819064407561235,
+              "median": 7.9901990818398385,
+              "sigma": 0.008151241047600344,
+              "upper_1": 7.998208922851324
+            },
+            "0.galaxies.main_1.mass.r_cut": {
+              "lower_1": 11.737996266779472,
+              "median": 12.100040881129383,
+              "sigma": 0.35681822641044025,
+              "upper_1": 12.451632719600353
+            },
+            "0.galaxies.main_1.mass.sigma": {
+              "lower_1": 209.46611116393998,
+              "median": 209.78428062682855,
+              "sigma": 0.33265357707850285,
+              "upper_1": 210.131418318097
+            },
+            "sigma_ref": {
+              "lower_1": 83.55892109847406,
+              "median": 85.21451899120018,
+              "sigma": 1.6234768260059553,
+              "upper_1": 86.80587475048597
+            }
+          },
+          "truth_delta_sigma": {
+            "sigma_ref": 0.1321355425367758
+          }
+        }
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/source_plane/simple/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": true,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/source_plane/simple/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json#stage-4066153148bc7e45",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "source_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": "results/cluster/source_plane/simple/validation/default/jax_cpu_na_fp64/seed_0/stages_local_laptop.json",
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 0,
+      "setup_id": "cluster/source_plane/simple",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": "modeling[1]",
+      "target": "cluster/source_plane/simple/modeling_source_plane/seed0",
+      "timings": {
+        "compile_s": 6.596861037000053,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": 122.1457953453064,
+        "setup_s": null,
+        "total_s": 169.97013144100129
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
         "declared_target": "cluster/source_plane/simple/modeling_source_plane/seed1",
         "group": null,
         "note": "Declared target is not a verified comparison group; no ranking"
@@ -6209,6 +8394,410 @@
         "sampling_s": 145.59749102592468,
         "setup_s": null,
         "total_s": 382.3084712609998
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/source_plane/simple/modeling_source_plane/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsSourceSolved",
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "memo": "off",
+        "release_pin": null,
+        "results_tag": null,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_source_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "simple"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+        "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+        "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+        "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/source_plane/simple/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": null,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/source_plane/simple/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "source_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "cluster/source_plane/simple",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "cluster/source_plane/simple/modeling_source_plane/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "setup_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed",
+          "total_s": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": null
+      },
+      "unknown_reasons": {
+        "dataset.id": "Dataset content identity not recorded",
+        "execution.completed": "No pipeline-wide completion marker is recorded",
+        "measured_at": "Not recorded in source result",
+        "model": "Not recorded in source result",
+        "timings": "Pipeline aggregate not measured; stage clocks may overlap and are never summed"
+      },
+      "work": {
+        "definitions": {
+          "effective_sample_size": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "gradient_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "iterations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "likelihood_evaluations": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations",
+          "retained_samples": "Not recorded with warmup/burn-in and aggregation scope; no conversion from sampler iterations"
+        },
+        "effective_sample_size": null,
+        "effective_sample_size_reason": "Work count/estimator scope not recorded",
+        "gradient_evaluations": null,
+        "gradient_evaluations_reason": "Work count/estimator scope not recorded",
+        "iterations": null,
+        "iterations_reason": "Work count/estimator scope not recorded",
+        "likelihood_evaluations": null,
+        "likelihood_evaluations_reason": "Work count/estimator scope not recorded",
+        "retained_samples": null,
+        "retained_samples_reason": "Work count/estimator scope not recorded"
+      }
+    },
+    {
+      "archived": false,
+      "backend": "jax_cpu",
+      "comparison": {
+        "declared_target": "cluster/source_plane/simple/modeling_source_plane/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "local_jax_cpu_na_fp64",
+        "cores": 12,
+        "fit_positions_cls": "FitPositionsSourceSolved",
+        "free_parameters": 11,
+        "inversion": "na",
+        "lens_light_mode": "linear",
+        "likelihood_evaluated": {
+          "dataset_type": "cluster",
+          "variant": "source_plane"
+        },
+        "memo": "off",
+        "n_batch": 50,
+        "n_live": 100,
+        "release_pin": null,
+        "results_tag": null,
+        "resumed": false,
+        "stages_from": null,
+        "stages_requested": null,
+        "test_mode": false,
+        "transformer": null,
+        "use_jax": true,
+        "variant": "modeling_source_plane"
+      },
+      "dataset": {
+        "class": "cluster",
+        "id": null,
+        "instrument": "simple"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+        "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+        "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+        "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+        "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+      },
+      "diagnostics": {
+        "status": "available",
+        "values": {
+          "inversion_applies": false,
+          "likelihood_evals": 12150,
+          "log_evidence": -8.971094528137279,
+          "log_evidence_err_note": "nautilus 1.0.5 exposes no log_z_err; samples_info carries only log_evidence, total_samples, time and number_live_points.",
+          "max_log_likelihood": 33.620958943225574,
+          "positions_info_present": false,
+          "posterior": {
+            "0.galaxies.host_halo.dark.centre_0": {
+              "lower_1": -0.032301506938920276,
+              "median": -0.0013180554624643587,
+              "sigma": 0.03188645436636546,
+              "upper_1": 0.03147140179381065
+            },
+            "0.galaxies.host_halo.dark.centre_1": {
+              "lower_1": -0.02920725655955025,
+              "median": -0.006975346830176015,
+              "sigma": 0.02084058936262434,
+              "upper_1": 0.012473922165698433
+            },
+            "0.galaxies.main_0.mass.centre_0": {
+              "lower_1": -0.05991188917938627,
+              "median": 0.004591683260632875,
+              "sigma": 0.06352364870916376,
+              "upper_1": 0.06713540823894125
+            },
+            "0.galaxies.main_0.mass.centre_1": {
+              "lower_1": -0.0217123840793597,
+              "median": 0.02011909947261546,
+              "sigma": 0.044737774733583494,
+              "upper_1": 0.06776316538780729
+            },
+            "0.galaxies.main_0.mass.r_cut": {
+              "lower_1": 19.724707439279452,
+              "median": 19.9920945580482,
+              "sigma": 0.269877997985958,
+              "upper_1": 20.26446343525137
+            },
+            "0.galaxies.main_0.mass.sigma": {
+              "lower_1": 329.33735177239,
+              "median": 329.95210873421263,
+              "sigma": 0.6047195079071628,
+              "upper_1": 330.5467907882043
+            },
+            "0.galaxies.main_1.mass.centre_0": {
+              "lower_1": 9.98119068580146,
+              "median": 9.992147286092498,
+              "sigma": 0.011000977568937031,
+              "upper_1": 10.003192640939334
+            },
+            "0.galaxies.main_1.mass.centre_1": {
+              "lower_1": 7.982239389878406,
+              "median": 7.9905771853901015,
+              "sigma": 0.008030778003866423,
+              "upper_1": 7.998300945886139
+            },
+            "0.galaxies.main_1.mass.r_cut": {
+              "lower_1": 11.708416833944348,
+              "median": 12.061138841575204,
+              "sigma": 0.3616239840686388,
+              "upper_1": 12.431664802081626
+            },
+            "0.galaxies.main_1.mass.sigma": {
+              "lower_1": 209.43220603580278,
+              "median": 209.7691314835759,
+              "sigma": 0.35330822210968904,
+              "upper_1": 210.13882248002216
+            },
+            "sigma_ref": {
+              "lower_1": 83.61095822875025,
+              "median": 85.29515946463462,
+              "sigma": 1.678514844894707,
+              "upper_1": 86.96798791853966
+            }
+          },
+          "truth_delta_sigma": {
+            "sigma_ref": 0.17584560871318217
+          }
+        }
+      },
+      "environment": {
+        "cache": "unknown",
+        "cache_reason": "Cache state not recorded",
+        "compilation": "unknown",
+        "compilation_reason": "Separate compile probe does not establish fit compilation state",
+        "hardware_id": null,
+        "hardware_id_reason": "Resource/concurrency identity not recorded"
+      },
+      "evidence_paths": [
+        "results/cluster/source_plane/simple/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json"
+      ],
+      "execution": {
+        "completed": true,
+        "reason": null,
+        "status": "complete"
+      },
+      "experiment_protocol": null,
+      "experiment_protocol_reason": "Exact prepared scientific identity/protocol not recorded",
+      "hardware": {
+        "cores": 12,
+        "device": {
+          "backend": "cpu",
+          "cpu_count": 12,
+          "device": "cpu:0",
+          "omp_num_threads": "1",
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "slurm_job_id": null
+      },
+      "host_class": "local_laptop",
+      "id": "results/cluster/source_plane/simple/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json#stage-4066153148bc7e45",
+      "initialization": {
+        "mode": "unknown",
+        "reason": "No pinned sampler start or checkpoint provenance",
+        "recipe": "Historical sampler initialization was not recorded",
+        "sources": []
+      },
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "cluster",
+        "variant": "source_plane"
+      },
+      "measured_at": null,
+      "model": null,
+      "model_variant": "default",
+      "parent_run_id": "results/cluster/source_plane/simple/validation/default/jax_cpu_na_fp64/seed_1/stages_local_laptop.json",
+      "pipeline": "slam",
+      "precision": "fp64",
+      "problem_id": null,
+      "problem_id_reason": "Exact prepared scientific identity/protocol not recorded",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": null
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "cluster/source_plane/simple",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "cpu",
+        "operator": "na",
+        "precision": "fp64",
+        "threads": 1,
+        "transformer": "na"
+      },
+      "stage": "modeling[1]",
+      "target": "cluster/source_plane/simple/modeling_source_plane/seed1",
+      "timings": {
+        "compile_s": 4.973609618999035,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "initialization_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "preparation_s": "Not measured separately; inclusion in fit/sampling clocks and resumed segment scope unknown; never inferred or summed",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "initialization_s": null,
+        "initialization_s_reason": "Not measured separately",
+        "preparation_s": null,
+        "preparation_s_reason": "Not measured separately",
+        "sampling_s": 110.66844582557678,
+        "setup_s": null,
+        "total_s": 157.5552508239998
       },
       "unknown_reasons": {
         "dataset.id": "Dataset content identity not recorded",
@@ -212919,7 +215508,7 @@
       "reference_record_id_reason": "No explicitly accepted current baseline with frozen model/prior identities"
     }
   ],
-  "source_commit": "eb251ee45b815c310bf10e81678d98a72c35bb7f",
+  "source_commit": "2d5e0238470f885083084c6cfb4e19710dcb1d06",
   "valid_until": null,
   "version": 2
 }

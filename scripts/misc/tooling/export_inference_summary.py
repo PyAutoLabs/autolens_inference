@@ -1058,6 +1058,11 @@ def build_walltime(root, summary_doc, revision, references=None):
         if None in (r["likelihood"], r["setup_id"], r["host_class"], r["seed"]):
             skipped["unresolved"] += 1
             continue
+        if str(r["host_class"]).startswith("local"):
+            # Laptop rows (``*_local_laptop.json``) stay in the summary but are not wall-time
+            # evidence: the reference is the RAL hosts the submits are priced for.
+            skipped["local"] += 1
+            continue
         evals = values.get("likelihood_evals")
         evals = evals if isinstance(evals, int) and not isinstance(evals, bool) else None
         implied = wall / evals * 1000.0 if wall is not None and evals else None
