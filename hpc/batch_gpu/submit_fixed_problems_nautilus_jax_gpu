@@ -1,0 +1,116 @@
+#!/bin/bash -l
+#
+# Fixed single-search comparison problems (autolens_inference#81, PyAutoInsight phase 2a):
+# Nautilus (the baseline) on one A100 per task, for the eight non-pixelized lens setups at seeds 0, 1, 2.
+# Array of 24: task I runs problem I / 3 (the case below, cheapest first) at seed I % 3. %1, so
+# this array holds at most one A100 at a time. Seed 0 also draws fit.png beside its row.
+#
+# Branch code runs from the RAL worktree (AP_ROOT), libraries from the 2026.12.1.1 pin.
+# Submit with hpc/sync from the RAL worktree (PROJECT_NAME in hpc/sync.conf), e.g.
+#
+#   hpc/sync submit --campaign insight_phase2a --no-requeue \
+#       --env AP_ROOT=/mnt/ral/jnightin/inference/autolens_inference_wt/fixed-stage-problems-2a \
+#       submit_fixed_problems_nautilus_jax_gpu
+#
+# --no-requeue: timing legs. The leaf refuses an existing row or output folder.
+#
+# WALL-BASIS: — one row per cell this submit runs. See ../../scripts/misc/wall/README.md.
+#   No row measured these cells. Each `wall` is the A100 wall of the SLaM stage whose model
+#   the problem fixes (same likelihood, same n_live / n_batch, priors not chained), plus
+#   120 s of start-up and fit.png; the slowest is multi_galaxy (1307 s + 120 s). --time 6 h
+#   clears the 3x floor of the slowest cell by 5x. The first task of each cell is its probe.
+#   The SLaM stage walls (committed validation rows, release pin 2026.10.25.1):
+#     weak/isothermal/simple modeling[1] jax_gpu seed rows: 13-14 s
+#     point_source_image/image_plane/simple modeling[1] jax_gpu: 49-58 s
+#     interferometer/mge/sma mass_total[1] jax_gpu_dense_fp64_nufft: 39-44 s
+#     cluster/source_plane/simple modeling[1] jax_gpu: 140-165 s
+#     cluster/image_plane/simple modeling[1] jax_gpu: 318-335 s
+#     imaging/mge/hst mass_total[1] jax_gpu: 402-452 s
+#     group/mge/euclid mass_total[1] jax_gpu: 411-431 s
+#     multi_galaxy/mge/hst mass_total[1] jax_gpu: 1295-1307 s
+#   cell: weak/isothermal/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 134
+#   cell: point_source_image/image_plane/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 178
+#   cell: interferometer/mge/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 164
+#   cell: cluster/source_plane/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 285
+#   cell: cluster/image_plane/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 455
+#   cell: imaging/mge/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 572
+#   cell: group/mge/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 551
+#   cell: multi_galaxy/mge/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 1427
+#
+#SBATCH -J fp2a_naut
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=6:00:00
+#SBATCH --array=0-23%1
+#SBATCH -o output/output.%A_%a.out
+#SBATCH -e error/error.%A_%a.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=james.w.nightingale@durham.ac.uk
+
+export AP_ROOT=${AP_ROOT:-/mnt/ral/jnightin/inference/autolens_inference}
+
+# The release pin: exported BEFORE activate.sh, which reads PYAUTO_LIB_BASE.
+export PYAUTO_LIB_BASE=/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1
+export PYAUTO_RELEASE_PIN=2026.12.1.1
+source $AP_ROOT/activate.sh
+
+for repo in PyAutoNerves PyAutoFit PyAutoArray PyAutoGalaxy PyAutoLens; do
+    tag=$(git -C "$PYAUTO_LIB_BASE/$repo" describe --tags --exact-match HEAD 2>/dev/null || echo none)
+    if [ "$tag" != "$PYAUTO_RELEASE_PIN" ]; then
+        echo "ERROR: $PYAUTO_LIB_BASE/$repo is at $tag, not $PYAUTO_RELEASE_PIN. Refusing to run." >&2
+        exit 5
+    fi
+done
+
+# JAX_PLATFORMS and JAX_ENABLE_X64 are exported EXPLICITLY, never inherited: without the
+# first, this job can silently fall back to CPU and report a "GPU" wall clock that is
+# nothing of the kind; without the second, an fp64 config runs in fp32.
+export JAX_PLATFORM_NAME=cuda
+export JAX_PLATFORMS=cuda,cpu
+export XLA_PYTHON_CLIENT_PREALLOCATE=false
+export JAX_ENABLE_X64=True
+export MPLBACKEND=Agg
+
+# NPROC throttles JAX's CPU thread pool. Unset, this job takes the whole node.
+export NPROC=$SLURM_CPUS_PER_TASK
+
+PROBLEM=$((SLURM_ARRAY_TASK_ID / 3))
+SEED=$((SLURM_ARRAY_TASK_ID % 3))
+
+nvidia-smi
+python3 -c "import jax; print('jax', jax.__version__, jax.devices(), jax.default_backend())"
+
+echo "=========================================="
+date
+hostname
+echo "Problem:    $PROBLEM   Seed: $SEED   Sampler: nautilus"
+echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
+echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
+
+cd $AP_ROOT
+
+case $PROBLEM in
+    0) python3 scripts/weak/isothermal/samplers/fixed_search.py --sampler nautilus --seed $SEED ;;
+    1) python3 scripts/point_source_image/image_plane/samplers/fixed_search.py --sampler nautilus --seed $SEED ;;
+    2) python3 scripts/interferometer/mge/samplers/fixed_search.py --sampler nautilus --seed $SEED ;;
+    3) python3 scripts/cluster/source_plane/samplers/fixed_search.py --sampler nautilus --seed $SEED ;;
+    4) python3 scripts/cluster/image_plane/samplers/fixed_search.py --sampler nautilus --seed $SEED ;;
+    5) python3 scripts/imaging/mge/samplers/fixed_search.py --sampler nautilus --seed $SEED ;;
+    6) python3 scripts/group/mge/samplers/fixed_search.py --sampler nautilus --seed $SEED ;;
+    7) python3 scripts/multi_galaxy/mge/samplers/fixed_search.py --sampler nautilus --seed $SEED ;;
+    *) echo "ERROR: no problem $PROBLEM" >&2; exit 2 ;;
+esac
+
+echo "Finished."
+date

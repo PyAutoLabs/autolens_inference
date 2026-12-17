@@ -223,6 +223,72 @@ def test_rows_without_a_config_name_say_why(tmp_path):
 def test_every_current_record_carries_the_setup_fields():
     for row in feed(ROOT)["records"]:
         assert row["setup_mode"] == "explicit"
-        assert row["model_variant"] in ("default", "light_fixed", "delaunay_1250")
+        assert row["model_variant"] in ("default", "light_fixed", "delaunay_1250", "fixed")
         if not row["archived"]:
             assert row["setup_id"] and row["host_class"] and row["likelihood"]
+
+
+def _fixed_row(dataset_class="cluster", variant="image_plane", instrument="simple", **extra):
+    row = {
+        "schema_version": 2,
+        "target": f"{instrument}/{dataset_class}_{variant}_fixed/seed0",
+        "seed": 0,
+        "sampler": "nautilus",
+        "status": "complete",
+        "completed": True,
+        "config_name": "hpc_a100_jax_gpu_na_fp64",
+        "dataset_class": dataset_class,
+        "variant": variant,
+        "instrument": instrument,
+        "likelihood": {"dataset_type": dataset_class, "variant": variant},
+        "model_variant": "fixed",
+        "pipeline": "search",
+        "experiment_protocol": "fixed-single-search-problem-v1",
+        "max_log_likelihood": 34.6,
+        "log_likelihood_at_truth": 25.3,
+    }
+    row.update(extra)
+    return row
+
+
+def test_acceptance_ruling_accepts_a_ruled_run_that_reaches_the_truth(tmp_path):
+    put(tmp_path, _fixed_row())
+    (row,) = feed(tmp_path)["records"]
+    assert row["scientific"]["acceptance"] == "accepted"
+    assert row["scientific"]["convergence"] == "not_assessed"
+    assert row["scientific"]["reason"] == summary._RULING_2026_12_10
+    assert "autolens_inference#82" in row["scientific"]["reason"]
+
+
+def test_acceptance_ruling_needs_max_log_likelihood_at_or_above_truth(tmp_path):
+    put(tmp_path, _fixed_row(max_log_likelihood=20.0), "searches/below.json")
+    put(tmp_path, _fixed_row(status="incomplete", completed=False), "searches/unfinished.json")
+    rows = feed(tmp_path)["records"]
+    assert len(rows) == 2
+    for row in rows:
+        assert row["scientific"] == {
+            "convergence": "not_assessed",
+            "acceptance": "not_assessed",
+            "reason": "Exporter does not make scientific rulings; consult Cortex",
+        }
+
+
+def test_acceptance_ruling_leaves_unlisted_setups_not_assessed(tmp_path):
+    put(tmp_path, _fixed_row("weak", "isothermal", "simple"), "searches/weak.json")
+    put(tmp_path, _fixed_row(model_variant="default"), "searches/not_fixed.json")
+    rows = feed(tmp_path)["records"]
+    assert len(rows) == 2
+    assert all(r["scientific"]["acceptance"] == "not_assessed" for r in rows)
+
+
+def test_acceptance_rulings_cover_only_the_ruled_fixed_rows():
+    rows = summary.build(summary.ROOT, "a" * 40, "2026-10-04T00:00:00+00:00")["records"]
+    accepted = [r for r in rows if r["scientific"]["acceptance"] == "accepted"]
+    assert accepted
+    for r in accepted:
+        assert r["model_variant"] == "fixed" and r["pipeline"] == "search"
+        assert (r["likelihood"]["dataset_type"], r["likelihood"]["variant"]) in {
+            ("cluster", "image_plane"),
+            ("cluster", "source_plane"),
+            ("multi_galaxy", "mge"),
+        }

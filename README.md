@@ -1551,6 +1551,18 @@ _Only one config has run for this target and seed — a parity view needs at lea
 <!-- BEGIN auto-table:searches -->
 | Target | Sampler | Instrument | Config | Seed | Wall | Evals | Per call | Share | Log evidence | Version |
 |---|---|---|---|---|---|---|---|---|---|---|
+| `euclid/group_mge_fixed/seed0` | nautilus | euclid | `hpc_a100_jax_gpu_dense_fp64` | 0 | 449.0 s | 47,560 | — | — | 33,485.11 | 2026.8.17.1 |
+| `euclid/group_mge_fixed/seed1` | nautilus | euclid | `hpc_a100_jax_gpu_dense_fp64` | 1 | 601.0 s | 47,760 | — | — | 33,485.13 | 2026.8.17.1 |
+| `euclid/group_mge_fixed/seed2` | nautilus | euclid | `hpc_a100_jax_gpu_dense_fp64` | 2 | 620.9 s | 47,540 | — | — | 33,485.11 | 2026.8.17.1 |
+| `euclid/group_mge_fixed/seed0` | nss | euclid | `hpc_a100_jax_gpu_dense_fp64` | 0 | 660.0 s | 189,236 | — | — | 33,493.42 | 2026.8.17.1 |
+| `euclid/group_mge_fixed/seed1` | nss | euclid | `hpc_a100_jax_gpu_dense_fp64` | 1 | 829.5 s | 193,994 | — | — | 33,490.27 | 2026.8.17.1 |
+| `euclid/group_mge_fixed/seed2` | nss | euclid | `hpc_a100_jax_gpu_dense_fp64` | 2 | 786.5 s | 201,711 | — | — | 33,487.74 | 2026.8.17.1 |
+| `hst/imaging_mge_fixed/seed0` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 0 | 657.5 s | 47,300 | — | — | 31,985.85 | 2026.8.17.1 |
+| `hst/imaging_mge_fixed/seed1` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 442.4 s | 43,060 | — | — | 31,985.87 | 2026.8.17.1 |
+| `hst/imaging_mge_fixed/seed2` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 2 | 428.2 s | 45,440 | — | — | 31,985.94 | 2026.8.17.1 |
+| `hst/imaging_mge_fixed/seed0` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 0 | 739.3 s | 222,807 | — | — | 31,979.01 | 2026.8.17.1 |
+| `hst/imaging_mge_fixed/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 670.6 s | 218,990 | — | — | 31,979.11 | 2026.8.17.1 |
+| `hst/imaging_mge_fixed/seed2` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 2 | 641.9 s | 206,793 | — | — | 31,983.28 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed1` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1888.8 s | 293,800 | — | — | -479,257.63 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1768.7 s | 543,868 | — | — | -483,317.11 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1.35 h | 1,477,178 | — | — | -483,474.25 | 2026.8.17.1 |
@@ -1560,6 +1572,30 @@ _Only one config has run for this target and seed — a parity view needs at lea
 | `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 9.69 h | 5,430,449 | — | — | 26,138.29 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 2.87 h | 1,416,300 | — | — | 26,097.93 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed2` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 2 | 2.78 h | 1,419,351 | — | — | 26,156.05 | 2026.8.17.1 |
+| `hst/multi_galaxy_mge_fixed/seed0` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 0 | 2723.1 s | 137,460 | — | — | 12,398.07 | 2026.8.17.1 |
+| `hst/multi_galaxy_mge_fixed/seed1` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 2631.0 s | 137,460 | — | — | 12,398.08 | 2026.8.17.1 |
+| `hst/multi_galaxy_mge_fixed/seed2` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 2 | 1287.1 s | 132,900 | — | — | 12,398.10 | 2026.8.17.1 |
+| `hst/multi_galaxy_mge_fixed/seed0` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 0 | 1495.9 s | 367,543 | — | — | 12,367.72 | 2026.8.17.1 |
+| `hst/multi_galaxy_mge_fixed/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1417.0 s | 342,514 | — | — | 12,372.89 | 2026.8.17.1 |
+| `hst/multi_galaxy_mge_fixed/seed2` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 2 | 1118.7 s | 282,048 | — | — | 12,395.32 | 2026.8.17.1 |
+| `simple/cluster_image_plane_fixed/seed0` | nautilus | simple | `hpc_a100_jax_gpu_na_fp64` | 0 | 456.4 s | 20,550 | — | — | -3.05 | 2026.8.17.1 |
+| `simple/cluster_image_plane_fixed/seed1` | nautilus | simple | `hpc_a100_jax_gpu_na_fp64` | 1 | 330.2 s | 21,900 | — | — | -2.84 | 2026.8.17.1 |
+| `simple/cluster_image_plane_fixed/seed2` | nautilus | simple | `hpc_a100_jax_gpu_na_fp64` | 2 | 314.5 s | 21,300 | — | — | -2.88 | 2026.8.17.1 |
+| `simple/cluster_image_plane_fixed/seed0` | nss | simple | `hpc_a100_jax_gpu_na_fp64` | 0 | 1183.3 s | 94,898 | — | — | 1.54 | 2026.8.17.1 |
+| `simple/cluster_image_plane_fixed/seed1` | nss | simple | `hpc_a100_jax_gpu_na_fp64` | 1 | 716.0 s | 86,526 | — | — | 4.94 | 2026.8.17.1 |
+| `simple/cluster_image_plane_fixed/seed2` | nss | simple | `hpc_a100_jax_gpu_na_fp64` | 2 | 744.7 s | 91,702 | — | — | 2.66 | 2026.8.17.1 |
+| `simple/cluster_source_plane_fixed/seed0` | nautilus | simple | `hpc_a100_jax_gpu_na_fp64` | 0 | 190.2 s | 20,700 | — | — | 5.73 | 2026.8.17.1 |
+| `simple/cluster_source_plane_fixed/seed1` | nautilus | simple | `hpc_a100_jax_gpu_na_fp64` | 1 | 249.0 s | 24,300 | — | — | 5.62 | 2026.8.17.1 |
+| `simple/cluster_source_plane_fixed/seed2` | nautilus | simple | `hpc_a100_jax_gpu_na_fp64` | 2 | 170.1 s | 21,650 | — | — | 5.78 | 2026.8.17.1 |
+| `simple/cluster_source_plane_fixed/seed0` | nss | simple | `hpc_a100_jax_gpu_na_fp64` | 0 | 105.4 s | 95,859 | — | — | 10.83 | 2026.8.17.1 |
+| `simple/cluster_source_plane_fixed/seed1` | nss | simple | `hpc_a100_jax_gpu_na_fp64` | 1 | 46.6 s | 91,783 | — | — | 10.52 | 2026.8.17.1 |
+| `simple/cluster_source_plane_fixed/seed2` | nss | simple | `hpc_a100_jax_gpu_na_fp64` | 2 | 46.9 s | 86,657 | — | — | 11.89 | 2026.8.17.1 |
+| `simple/point_source_image_image_plane_fixed/seed0` | nautilus | simple | `hpc_a100_jax_gpu_na_fp64` | 0 | 88.1 s | 5,250 | — | — | 4.29 | 2026.8.17.1 |
+| `simple/point_source_image_image_plane_fixed/seed1` | nautilus | simple | `hpc_a100_jax_gpu_na_fp64` | 1 | 66.4 s | 5,000 | — | — | 4.31 | 2026.8.17.1 |
+| `simple/point_source_image_image_plane_fixed/seed2` | nautilus | simple | `hpc_a100_jax_gpu_na_fp64` | 2 | 64.5 s | 4,950 | — | — | 4.31 | 2026.8.17.1 |
+| `simple/point_source_image_image_plane_fixed/seed0` | nss | simple | `hpc_a100_jax_gpu_na_fp64` | 0 | 106.0 s | 66,598 | — | — | 4.57 | 2026.8.17.1 |
+| `simple/point_source_image_image_plane_fixed/seed1` | nss | simple | `hpc_a100_jax_gpu_na_fp64` | 1 | 45.8 s | 68,181 | — | — | 3.87 | 2026.8.17.1 |
+| `simple/point_source_image_image_plane_fixed/seed2` | nss | simple | `hpc_a100_jax_gpu_na_fp64` | 2 | 44.7 s | 65,962 | — | — | 4.75 | 2026.8.17.1 |
 | `simple/source_plane_solved/seed0` | multi_start_adam | simple | `hpc_a100_jax_cpu_dense_fp64` | 0 | 9.3 s | 14,400 | 5.2 µs | 0.8% | — | 2026.10.17.1 |
 | `simple/source_plane_solved/seed1` | multi_start_adam | simple | `hpc_a100_jax_cpu_dense_fp64` | 1 | 9.2 s | 14,400 | 5.2 µs | 0.8% | — | 2026.10.17.1 |
 | `simple/source_plane_solved/seed2` | multi_start_adam | simple | `hpc_a100_jax_cpu_dense_fp64` | 2 | 7.5 s | 14,400 | 5.1 µs | 1.0% | — | 2026.10.17.1 |
@@ -1586,6 +1622,18 @@ _Only one config has run for this target and seed — a parity view needs at lea
 | `simple/source_plane_solved/seed3` | nautilus | simple | `hpc_a100_jax_cpu_dense_fp64` | 3 | 50.4 s | 4,700 | 4.6 µs | 0.043% | -7.14 | 2026.8.17.1 |
 | `simple/source_plane_solved/seed4` | nautilus | simple | `hpc_a100_jax_cpu_dense_fp64` | 4 | 58.5 s | 4,750 | 5.0 µs | 0.041% | -7.17 | 2026.8.17.1 |
 | `simple/source_plane_solved/seed0` | nautilus | simple | `local_jax_cpu_dense_fp64` | 0 | 60.4 s | 4,850 | 7.2 µs | 0.058% | -7.15 | 2026.8.17.1 |
+| `simple/weak_isothermal_fixed/seed0` | nautilus | simple | `hpc_a100_jax_gpu_dense_fp64` | 0 | 19.8 s | 2,500 | — | — | -93.00 | 2026.8.17.1 |
+| `simple/weak_isothermal_fixed/seed1` | nautilus | simple | `hpc_a100_jax_gpu_dense_fp64` | 1 | 16.4 s | 2,500 | — | — | -93.01 | 2026.8.17.1 |
+| `simple/weak_isothermal_fixed/seed2` | nautilus | simple | `hpc_a100_jax_gpu_dense_fp64` | 2 | 15.0 s | 2,500 | — | — | -93.04 | 2026.8.17.1 |
+| `simple/weak_isothermal_fixed/seed0` | nss | simple | `hpc_a100_jax_gpu_dense_fp64` | 0 | 10.8 s | 29,665 | — | — | -92.89 | 2026.8.17.1 |
+| `simple/weak_isothermal_fixed/seed1` | nss | simple | `hpc_a100_jax_gpu_dense_fp64` | 1 | 2.3 s | 29,537 | — | — | -92.89 | 2026.8.17.1 |
+| `simple/weak_isothermal_fixed/seed2` | nss | simple | `hpc_a100_jax_gpu_dense_fp64` | 2 | 3.1 s | 29,391 | — | — | -92.75 | 2026.8.17.1 |
+| `sma/interferometer_mge_fixed/seed0` | nautilus | sma | `hpc_a100_jax_gpu_dense_fp64_nufft` | 0 | 80.2 s | 3,880 | — | — | -3,154.00 | 2026.8.17.1 |
+| `sma/interferometer_mge_fixed/seed1` | nautilus | sma | `hpc_a100_jax_gpu_dense_fp64_nufft` | 1 | 77.1 s | 4,620 | — | — | -3,154.02 | 2026.8.17.1 |
+| `sma/interferometer_mge_fixed/seed2` | nautilus | sma | `hpc_a100_jax_gpu_dense_fp64_nufft` | 2 | 75.6 s | 4,340 | — | — | -3,154.03 | 2026.8.17.1 |
+| `sma/interferometer_mge_fixed/seed0` | nss | sma | `hpc_a100_jax_gpu_dense_fp64_nufft` | 0 | 151.2 s | 25,916 | — | — | -3,153.58 | 2026.8.17.1 |
+| `sma/interferometer_mge_fixed/seed1` | nss | sma | `hpc_a100_jax_gpu_dense_fp64_nufft` | 1 | 117.5 s | 22,613 | — | — | -3,153.67 | 2026.8.17.1 |
+| `sma/interferometer_mge_fixed/seed2` | nss | sma | `hpc_a100_jax_gpu_dense_fp64_nufft` | 2 | 108.5 s | 22,485 | — | — | -3,153.60 | 2026.8.17.1 |
 <!-- END auto-table:searches -->
 
 The tables above are auto-generated by `scripts/misc/tooling/build_readme.py` from the

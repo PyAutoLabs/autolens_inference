@@ -1,0 +1,246 @@
+{
+  "analysis_settings": "the family's load(): al.Settings defaults (no mixed precision, no memo)",
+  "backend": "jax_gpu",
+  "completed": true,
+  "config_name": "hpc_a100_jax_gpu_na_fp64",
+  "cores": 1,
+  "dataset_class": "cluster",
+  "dataset_id": "sha256:795cd2a211d71462929779c26f6a045aeefab3bf9ae56850aac646770072823a",
+  "dataset_id_basis": "sha256 over the dataset folder's .fits/.json/.csv files in sorted relative-path order, each preceded by its path",
+  "device": {
+    "backend": "gpu",
+    "cpu_count": 124,
+    "device": "cuda:0",
+    "nvidia_smi": "NVIDIA A100 80GB PCIe, 427 MiB, 81920 MiB",
+    "omp_num_threads": null,
+    "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+  },
+  "environment": {
+    "cache": "unknown",
+    "cache_reason": "Not independently measured; operator did not declare state",
+    "compilation": "cold",
+    "hardware_id": "ral-a100-1gpu-4cpu"
+  },
+  "environment_exports": {
+    "JAX_ENABLE_X64": "True",
+    "JAX_PLATFORMS": "cuda,cpu",
+    "NPROC": "1",
+    "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+  },
+  "experiment_protocol": "fixed-single-search-problem-v1",
+  "free_parameters": 13,
+  "host": "euclid-ral-gpu-1",
+  "initialization": {
+    "mode": "cold",
+    "recipe": "Draw from the model's priors; no earlier run's information",
+    "sources": []
+  },
+  "initialization_s": null,
+  "initialization_s_reason": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+  "instrument": "simple",
+  "inversion": "na",
+  "library_revisions": {
+    "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+    "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+    "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+    "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+    "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+  },
+  "likelihood": {
+    "dataset_type": "cluster",
+    "variant": "source_plane"
+  },
+  "likelihood_evals": 21650,
+  "log_evidence": 5.780960360075603,
+  "log_evidence_err": null,
+  "log_evidence_err_note": "Not reported by the sampler",
+  "log_likelihood_at_truth": 34.46186917940173,
+  "max_likelihood_parameters": {
+    "0.galaxies.host_halo.dark.centre_0": 0.004157188866679661,
+    "0.galaxies.host_halo.dark.centre_1": 0.01603161100536693,
+    "0.galaxies.main_0.mass.b0": 4.827315968589417,
+    "0.galaxies.main_0.mass.centre_0": -0.09219411284438205,
+    "0.galaxies.main_0.mass.centre_1": -0.03154907412600048,
+    "0.galaxies.main_0.mass.ra": 13.498105498742808,
+    "0.galaxies.main_0.mass.rs": 11.605451445820746,
+    "0.galaxies.main_1.mass.b0": 1.3225681556505875,
+    "0.galaxies.main_1.mass.centre_0": 10.059030751307581,
+    "0.galaxies.main_1.mass.centre_1": 8.05868080766425,
+    "0.galaxies.main_1.mass.ra": 5.83651475731046,
+    "0.galaxies.main_1.mass.rs": 9.803918489669028,
+    "0.galaxies.scaling_0.mass.b0.b0_ref": 0.13895755281857416
+  },
+  "max_log_likelihood": 43.061255099512934,
+  "measured_at": "2026-12-10T04:38:29.217860Z",
+  "model": "sha256:471cf8829aa26cc41bd672edb696f257faa0d7b2ec3a191cc092d69094cded09",
+  "model_description": "modeling[1] of the cluster/source_plane family (slam._cluster.cluster_model: 2 dPIEMassB0Sph main lenses, 10 scaling members, NFW host; FitPositionsSourceSolved). 13 free parameters.",
+  "model_variant": "fixed",
+  "n_batch": 50,
+  "n_live": 100,
+  "output_path": "output/autolens/samplers/cluster/source_plane/simple/fixed/nautilus_live100/jax_gpu_na_fp64/seed_2",
+  "pilot": false,
+  "pilot_max_calls": null,
+  "pipeline": "search",
+  "posterior": {
+    "0.galaxies.host_halo.dark.centre_0": {
+      "lower_1": -0.0028593807119983187,
+      "median": 0.0011678776374078872,
+      "sigma": 0.004172498403449319,
+      "upper_1": 0.00548561609490032
+    },
+    "0.galaxies.host_halo.dark.centre_1": {
+      "lower_1": 0.00628599904060917,
+      "median": 0.012472349664751976,
+      "sigma": 0.006143447557195172,
+      "upper_1": 0.018572894154999513
+    },
+    "0.galaxies.main_0.mass.b0": {
+      "lower_1": 4.165084676806228,
+      "median": 4.430423902646893,
+      "sigma": 0.279656688515888,
+      "upper_1": 4.724398053838004
+    },
+    "0.galaxies.main_0.mass.centre_0": {
+      "lower_1": -0.09137010499977775,
+      "median": -0.02171560166153312,
+      "sigma": 0.0692322548100342,
+      "upper_1": 0.04709440462029064
+    },
+    "0.galaxies.main_0.mass.centre_1": {
+      "lower_1": -0.06038758287668362,
+      "median": 0.013301547694351159,
+      "sigma": 0.07217013526468267,
+      "upper_1": 0.08395268765268174
+    },
+    "0.galaxies.main_0.mass.ra": {
+      "lower_1": 11.673607115132105,
+      "median": 12.42683544905173,
+      "sigma": 0.7849026149489964,
+      "upper_1": 13.243412345030098
+    },
+    "0.galaxies.main_0.mass.rs": {
+      "lower_1": 11.885838466472467,
+      "median": 12.68423182818437,
+      "sigma": 0.8132862556120886,
+      "upper_1": 13.512410977696645
+    },
+    "0.galaxies.main_1.mass.b0": {
+      "lower_1": 1.0950119053359262,
+      "median": 1.217533606982734,
+      "sigma": 0.11830872225514044,
+      "upper_1": 1.331629349846207
+    },
+    "0.galaxies.main_1.mass.centre_0": {
+      "lower_1": 9.902312925683475,
+      "median": 9.992635713803372,
+      "sigma": 0.09071126998089518,
+      "upper_1": 10.083735465645265
+    },
+    "0.galaxies.main_1.mass.centre_1": {
+      "lower_1": 7.921115892065276,
+      "median": 8.01362655112338,
+      "sigma": 0.08692036332138775,
+      "upper_1": 8.094956618708052
+    },
+    "0.galaxies.main_1.mass.ra": {
+      "lower_1": 4.099955952631755,
+      "median": 5.108013702225603,
+      "sigma": 0.9588041695521707,
+      "upper_1": 6.017564291736097
+    },
+    "0.galaxies.main_1.mass.rs": {
+      "lower_1": 9.682987485909594,
+      "median": 10.605346272714721,
+      "sigma": 1.0250961384697224,
+      "upper_1": 11.733179762849039
+    },
+    "b0_ref": {
+      "lower_1": 0.12192334932376139,
+      "median": 0.13820245385908453,
+      "sigma": 0.016588803021077347,
+      "upper_1": 0.1551009553659161
+    }
+  },
+  "precision": "fp64",
+  "preparation_s": null,
+  "preparation_s_reason": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+  "prior_policy": "fixed-problem",
+  "release_pin": "2026.12.1.1",
+  "sampler": "nautilus",
+  "schema_version": 2,
+  "search_settings": {
+    "f_live": 0.01,
+    "n_batch": 50,
+    "n_eff": 500,
+    "n_like_max": "inf",
+    "n_live": 100,
+    "number_of_cores": 1,
+    "seed": 2
+  },
+  "seed": 2,
+  "settings_source": "Nautilus: the family's SLaM stage settings (mass_total[1] or modeling[1]); af.NSS: library defaults, checkpoint_interval 20 (autolens_inference#81)",
+  "slurm_array_job_id": "421427",
+  "slurm_array_task_id": "11",
+  "slurm_job_id": "421427_11",
+  "status": "complete",
+  "target": "simple/cluster_source_plane_fixed/seed2",
+  "test_mode": false,
+  "timing_definitions": {
+    "initialization_s": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+    "preparation_s": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+    "sampling_s": "wall_s: the sampler's own clock (samples_info time)",
+    "total_s": "total_wall_s: elapsed search.fit call, from a fresh process (compilation included); excludes dataset loading, simulation and model construction"
+  },
+  "total_wall_s": 454.89190904516727,
+  "transformer": null,
+  "truth_delta_sigma": {
+    "0.galaxies.host_halo.dark.centre_0": 0.279898881792843,
+    "0.galaxies.host_halo.dark.centre_1": 2.0301873742121277,
+    "0.galaxies.main_0.mass.b0": 5.1149282723685925,
+    "0.galaxies.main_0.mass.centre_0": -0.3136630710803567,
+    "0.galaxies.main_0.mass.centre_1": 0.1843081995837748,
+    "0.galaxies.main_0.mass.ra": 5.6399805080779215,
+    "0.galaxies.main_0.mass.rs": -8.99531760352903,
+    "0.galaxies.main_1.mass.b0": 0.14820214983745436,
+    "0.galaxies.main_1.mass.centre_0": -0.08118380657859936,
+    "0.galaxies.main_1.mass.centre_1": 0.1567705265220309,
+    "0.galaxies.main_1.mass.ra": 0.11265460211343545,
+    "0.galaxies.main_1.mass.rs": -1.3605101755306945,
+    "b0_ref": 1.0972734944140887
+  },
+  "truths": {
+    "0.galaxies.host_halo.dark.centre_0": 0.0,
+    "0.galaxies.host_halo.dark.centre_1": 0.0,
+    "0.galaxies.main_0.mass.b0": 3.0,
+    "0.galaxies.main_0.mass.centre_0": 0.0,
+    "0.galaxies.main_0.mass.centre_1": 0.0,
+    "0.galaxies.main_0.mass.ra": 8.0,
+    "0.galaxies.main_0.mass.rs": 20.0,
+    "0.galaxies.main_1.mass.b0": 1.2,
+    "0.galaxies.main_1.mass.centre_0": 10.0,
+    "0.galaxies.main_1.mass.centre_1": 8.0,
+    "0.galaxies.main_1.mass.ra": 5.0,
+    "0.galaxies.main_1.mass.rs": 12.0,
+    "b0_ref": 0.12
+  },
+  "use_jax": true,
+  "variant": "source_plane",
+  "version": "2026.8.17.1",
+  "wall_s": 170.14257979393005,
+  "work": {
+    "definitions": {
+      "effective_sample_size": "No common posterior ESS estimator instrumented",
+      "gradient_evaluations": "Neither Nautilus nor af.NSS evaluates a gradient",
+      "iterations": "Not instrumented: sampler-native iterations are not a common work unit",
+      "likelihood_evaluations": "samples_info total_samples: Nautilus n_like (every likelihood call, rejected and accepted, exploration included); af.NSS evals (every forward likelihood call of the initial draws and the slice-sampling steps)",
+      "retained_samples": "Length of PyAutoFit's returned sample list"
+    },
+    "effective_sample_size": null,
+    "effective_sample_size_reason": "No common posterior ESS estimator instrumented",
+    "gradient_evaluations": 0,
+    "iterations": null,
+    "iterations_reason": "Not instrumented: sampler-native iterations are not a common work unit",
+    "likelihood_evaluations": 21650,
+    "retained_samples": 21640
+  }
+}

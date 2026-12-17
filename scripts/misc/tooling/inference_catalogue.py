@@ -65,6 +65,8 @@ FAMILIES = {
     **{(d, v): f"{d}/{v}" for d, v, _, _ in REFERENCE_SETUPS},
 }
 IMAGING_INSTRUMENTS = ("hst", "euclid", "jwst", "jwst_lw", "ao")
+#: The model variant of the fixed single-search comparison problems (autolens_inference#81).
+FIXED_MODEL_VARIANT = "fixed"
 
 #: The instruments a family's rows bind to, beyond the imaging presets: its phase-4
 #: reference instrument. A row at any other instrument stays unbound (with its reason).
@@ -84,7 +86,12 @@ def setup_id(row):
     if family is None:
         return None
     if family.startswith("imaging/"):
-        if row["pipeline"] != "slam" or instrument not in IMAGING_INSTRUMENTS:
+        if instrument not in IMAGING_INSTRUMENTS:
+            return None
+        # An imaging row binds as a SLaM chain, or as a fixed single-search problem
+        # (``searches._fixed_problem``, autolens_inference#81): never any other search.
+        fixed = row["pipeline"] == "search" and row.get("model_variant") == FIXED_MODEL_VARIANT
+        if row["pipeline"] != "slam" and not fixed:
             return None
         return f"{family}/{instrument}"
     return f"{family}/{instrument}" if instrument in FAMILY_INSTRUMENTS[family] else None

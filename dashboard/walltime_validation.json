@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T09:51:56Z",
+  "generated_at": "2026-12-10T12:16:18Z",
   "limitations": [
     "Full-fit measurements: one Nautilus stage of one SLaM chain per record, never a per-likelihood cost; the sampler is <sampler>:<stage> because the key has no stage",
     "wall_s is the sampler clock (samples_info.json). implied_s_per_eval = wall_s / likelihood_evals (implied_ms_per_eval the same in ms) is the one per-evaluation number, on every hardware: it deliberately includes the sampler's overhead (Nautilus bookkeeping, batching), so it is the cost a fit actually pays per evaluation, an upper bound on the bare likelihood call",
@@ -13,7 +13,7 @@
     "26 stage(s) omitted: stages loaded from another config (--stages-from) are not this run's fit",
     "166 stage(s) omitted: non-default model-variant stages identical to the default run's (one --lens-light both job, one fit) are listed once, under default"
   ],
-  "producer_revision": "2632b94247e6b897ef8666518d03f2d8bd43e967",
+  "producer_revision": "c39e042bb3f027a931381ad6be5bf5e3d46aee64",
   "project": "autolens_inference",
   "records": [
     {
