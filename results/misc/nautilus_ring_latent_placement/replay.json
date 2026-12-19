@@ -1,0 +1,174 @@
+[
+  {
+    "seed": 1,
+    "native_s": 45.82457799999611,
+    "offload_s": 21.25762614999985,
+    "fraction_saved": 0.5361086325770058,
+    "saved_s": 24.566951849996258,
+    "n_values": 500,
+    "mismatches": 0,
+    "summary_agrees": true,
+    "per_quantity": {
+      "total_lens_flux": {
+        "max_abs": 2.842170943040401e-14,
+        "mismatches": 0
+      },
+      "total_lensed_source_flux": {
+        "max_abs": 6.480783554252412e-08,
+        "mismatches": 0
+      },
+      "total_source_flux": {
+        "max_abs": 2.842170943040401e-14,
+        "mismatches": 0
+      },
+      "magnification": {
+        "max_abs": 8.572240695059463e-10,
+        "mismatches": 0
+      },
+      "effective_einstein_radius": {
+        "max_abs": 2.220446049250313e-16,
+        "mismatches": 0
+      }
+    },
+    "input_digest": "58377cfdafa474f4c7ad4e1cb6aa8fda7119ac85bd0df4dcbea730e5cdb848e3",
+    "native": {
+      "seed": 1,
+      "arm": "native",
+      "mode": "replay",
+      "device": "NVIDIA GeForce RTX 2060 with Max-Q Design",
+      "hashes": {
+        "data.fits": "a83c44e890dcf730783bccc77f21d2dde8dfdc3416915bbd2feceba83a548f98",
+        "noise_map.fits": "7ed7be41cd60c1f3d0f1735a46e2b92fc305db18af7b984995b1913f819b5d08",
+        "psf.fits": "3a22dced26fc3107d222c137dde3d2e96ecc6c61d7ea8e5b8093ceec43b5c88e",
+        "mask_extra_galaxies.fits": "7456f8ece19d704ff5f35e3eb4a1a4aa5718e6d20ac35fcbbbf97158b5ddf621",
+        "info.json": "617e4388dccd4a46114b453ad57e6f5d1dbccc0fb4130a60f52ab79d708b6e51",
+        "tracer.json": "4ca9d0e1236e3f9aac8d28fb93c7e94e6bb41c3ccab864d8d361a7e77e2c6182"
+      },
+      "calls": [
+        {
+          "input_digest": "58377cfdafa474f4c7ad4e1cb6aa8fda7119ac85bd0df4dcbea730e5cdb848e3",
+          "placement_s": 45.80739535599787
+        }
+      ],
+      "summary_s": 0.017182643998239655,
+      "boundary_s": 45.82457799999611
+    },
+    "offload": {
+      "seed": 1,
+      "arm": "offload",
+      "mode": "replay",
+      "device": "NVIDIA GeForce RTX 2060 with Max-Q Design",
+      "hashes": {
+        "data.fits": "a83c44e890dcf730783bccc77f21d2dde8dfdc3416915bbd2feceba83a548f98",
+        "noise_map.fits": "7ed7be41cd60c1f3d0f1735a46e2b92fc305db18af7b984995b1913f819b5d08",
+        "psf.fits": "3a22dced26fc3107d222c137dde3d2e96ecc6c61d7ea8e5b8093ceec43b5c88e",
+        "mask_extra_galaxies.fits": "7456f8ece19d704ff5f35e3eb4a1a4aa5718e6d20ac35fcbbbf97158b5ddf621",
+        "info.json": "617e4388dccd4a46114b453ad57e6f5d1dbccc0fb4130a60f52ab79d708b6e51",
+        "tracer.json": "4ca9d0e1236e3f9aac8d28fb93c7e94e6bb41c3ccab864d8d361a7e77e2c6182"
+      },
+      "calls": [
+        {
+          "input_digest": "58377cfdafa474f4c7ad4e1cb6aa8fda7119ac85bd0df4dcbea730e5cdb848e3",
+          "device": "cpu",
+          "fixture_input_s": 1.2832544689990755,
+          "native_compute_s": 16.222190389999014,
+          "request_bytes": 12385,
+          "response_bytes": 15080,
+          "send_s": 0.0033193760027643293,
+          "child_process_s": 21.244890585996473,
+          "reconstruct_s": 0.0013315100004547276,
+          "placement_s": 21.249579901999823
+        }
+      ],
+      "summary_s": 0.008046248000027845,
+      "boundary_s": 21.25762614999985
+    },
+    "passed": true
+  },
+  {
+    "seed": 2,
+    "native_s": 46.975734700998146,
+    "offload_s": 21.987425474999327,
+    "fraction_saved": 0.531940785706708,
+    "saved_s": 24.98830922599882,
+    "n_values": 500,
+    "mismatches": 0,
+    "summary_agrees": true,
+    "per_quantity": {
+      "total_lens_flux": {
+        "max_abs": 2.842170943040401e-14,
+        "mismatches": 0
+      },
+      "total_lensed_source_flux": {
+        "max_abs": 1.288546229716303e-07,
+        "mismatches": 0
+      },
+      "total_source_flux": {
+        "max_abs": 2.842170943040401e-14,
+        "mismatches": 0
+      },
+      "magnification": {
+        "max_abs": 1.704382857070641e-09,
+        "mismatches": 0
+      },
+      "effective_einstein_radius": {
+        "max_abs": 2.220446049250313e-16,
+        "mismatches": 0
+      }
+    },
+    "input_digest": "78876850919e755a398f68fa8bd4ba782d654ba945c9be9aae9981bc2459c49c",
+    "native": {
+      "seed": 2,
+      "arm": "native",
+      "mode": "replay",
+      "device": "NVIDIA GeForce RTX 2060 with Max-Q Design",
+      "hashes": {
+        "data.fits": "a83c44e890dcf730783bccc77f21d2dde8dfdc3416915bbd2feceba83a548f98",
+        "noise_map.fits": "7ed7be41cd60c1f3d0f1735a46e2b92fc305db18af7b984995b1913f819b5d08",
+        "psf.fits": "3a22dced26fc3107d222c137dde3d2e96ecc6c61d7ea8e5b8093ceec43b5c88e",
+        "mask_extra_galaxies.fits": "7456f8ece19d704ff5f35e3eb4a1a4aa5718e6d20ac35fcbbbf97158b5ddf621",
+        "info.json": "617e4388dccd4a46114b453ad57e6f5d1dbccc0fb4130a60f52ab79d708b6e51",
+        "tracer.json": "4ca9d0e1236e3f9aac8d28fb93c7e94e6bb41c3ccab864d8d361a7e77e2c6182"
+      },
+      "calls": [
+        {
+          "input_digest": "78876850919e755a398f68fa8bd4ba782d654ba945c9be9aae9981bc2459c49c",
+          "placement_s": 46.95819401699919
+        }
+      ],
+      "summary_s": 0.01754068399895914,
+      "boundary_s": 46.975734700998146
+    },
+    "offload": {
+      "seed": 2,
+      "arm": "offload",
+      "mode": "replay",
+      "device": "NVIDIA GeForce RTX 2060 with Max-Q Design",
+      "hashes": {
+        "data.fits": "a83c44e890dcf730783bccc77f21d2dde8dfdc3416915bbd2feceba83a548f98",
+        "noise_map.fits": "7ed7be41cd60c1f3d0f1735a46e2b92fc305db18af7b984995b1913f819b5d08",
+        "psf.fits": "3a22dced26fc3107d222c137dde3d2e96ecc6c61d7ea8e5b8093ceec43b5c88e",
+        "mask_extra_galaxies.fits": "7456f8ece19d704ff5f35e3eb4a1a4aa5718e6d20ac35fcbbbf97158b5ddf621",
+        "info.json": "617e4388dccd4a46114b453ad57e6f5d1dbccc0fb4130a60f52ab79d708b6e51",
+        "tracer.json": "4ca9d0e1236e3f9aac8d28fb93c7e94e6bb41c3ccab864d8d361a7e77e2c6182"
+      },
+      "calls": [
+        {
+          "input_digest": "78876850919e755a398f68fa8bd4ba782d654ba945c9be9aae9981bc2459c49c",
+          "device": "cpu",
+          "fixture_input_s": 1.1126490450005804,
+          "native_compute_s": 16.669979081998463,
+          "request_bytes": 12377,
+          "response_bytes": 15093,
+          "send_s": 0.003898625000147149,
+          "child_process_s": 21.974555961998703,
+          "reconstruct_s": 0.0013775849984085653,
+          "placement_s": 21.979840911000792
+        }
+      ],
+      "summary_s": 0.007584563998534577,
+      "boundary_s": 21.987425474999327
+    },
+    "passed": true
+  }
+]
