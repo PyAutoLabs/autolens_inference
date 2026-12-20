@@ -516,8 +516,8 @@ submit() {
                             && ! "${value%%=*}" =~ ^(PATH|BASH_ENV|ENV|IFS)$ ]] \
                             || submit_fail "--env may not set ${value%%=*}: sbatch or the shell reads it, so it would get round the allow-list" ;;
                     --campaign)
-                        [[ "$value" =~ ^[A-Za-z0-9_.-]+$ ]] \
-                            || submit_fail "campaign name '${value}' may use only letters, digits, _ . -" ;;
+                        [[ "$value" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] \
+                            || submit_fail "campaign name '${value}' may use only letters, digits, _ . - and not start with . or -" ;;
                 esac
                 case "$1" in
                     --env) env_args+=("$value") ;;
@@ -536,6 +536,9 @@ submit() {
     done
 
     [[ -n "$script_name" ]] || submit_fail "which submit script?"
+    # $CAMPAIGN too: the name is a directory under campaign/ on RAL, never . or ..
+    [[ "$campaign" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] \
+        || submit_fail "campaign name '${campaign}' may use only letters, digits, _ . - and not start with . or -"
     [[ "$script_name" =~ ^[A-Za-z0-9_.-]+$ ]] \
         || submit_fail "'${script_name}' is not a submit script name in hpc/batch_${batch_type}/"
 
@@ -594,7 +597,7 @@ cancel() {
         exit 1
     fi
     local campaign="${CAMPAIGN:-adhoc}"
-    [[ "$campaign" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "cancel: bad CAMPAIGN '${campaign}'"; exit 1; }
+    [[ "$campaign" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || { echo "cancel: bad CAMPAIGN '${campaign}'"; exit 1; }
     echo "==> [cancel] scancel ${job_id}  (campaign ${campaign})  @  ${HPC_HOST}"
     echo ""
     local json_args
@@ -615,9 +618,12 @@ cancel() {
 # release, throttle, update-pending, cancel) are not offered here.
 #
 # The campaign file is read on the laptop (python3 + PyYAML) and the whole file is
-# linted before anything else happens. A CPU stage (no `gres`) whose partition list
-# names `gpu` is refused there, before ssh and before the log is touched, so a refused
-# submit leaves no log line: the log records what was asked of the cluster, and a
+# linted before anything else happens. A stage is a GPU stage only when its `gres`
+# asks for at least one GPU (gpu:N or gpu:<type>:N, N >= 1; any other gres is refused).
+# A GPU stage, a `batch_gpu/` script and a partition list naming `gpu` must go
+# together: one without the others is refused, so a CPU stage (no GPU gres, or
+# `gres: none`, `gpu:0`) never reaches `gpu`. A refusal happens before ssh and before
+# the log is touched, so a refused submit leaves no log line: the log records what was asked of the cluster, and a
 # refusal never reaches it. With --dry-run the cluster still checks and appends the
 # log line (args include --dry-run, exit 0) but runs no sbatch; it prints the sbatch
 # commands it would have run instead.
@@ -690,10 +696,15 @@ extra = sorted(set(doc) - {"campaign", "stages"})
 if extra:
     fail(f"{path}: unknown top-level key(s) {extra} (want campaign, stages)")
 
-NAME = re.compile(r"[A-Za-z0-9_.-]+")
+# Not "." or "..", nor anything else starting with a dot: the campaign name is a
+# directory under campaign/ on RAL.
+NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 name = doc.get("campaign")
 if not isinstance(name, str) or not NAME.fullmatch(name):
-    fail(f"{path}: 'campaign' must be a name of letters, digits, _ . - (got {name!r})")
+    fail(
+        f"{path}: 'campaign' must be a name of letters, digits, _ . - "
+        f"that does not start with . or - (got {name!r})"
+    )
 
 stages = doc.get("stages")
 if not isinstance(stages, dict) or not stages:
@@ -703,7 +714,9 @@ PATTERNS = {
     "mem": r"[0-9]+([KMGTkmgt][Bb]?)?",
     "time": r"([0-9]+-)?[0-9]+(:[0-9]+){0,2}",
     "array": r"[0-9][0-9,-]*",
-    "gres": r"[A-Za-z0-9_:]+",
+    # A GPU request and nothing else: gpu:N or gpu:<type>:N with N >= 1. `none`,
+    # `gpu:0` or `gpu:a100:0` would make a CPU job look like a GPU stage.
+    "gres": r"gpu(:[A-Za-z0-9_]+)?:[1-9][0-9]*",
 }
 RESOURCES = ("cpus", "mem", "time", "array", "throttle", "gres")
 GPU_RULE = (
@@ -717,7 +730,7 @@ for stage, spec in stages.items():
     stage = str(stage)
     where = f"{path}: stage '{stage}'"
     if not NAME.fullmatch(stage):
-        fail(f"{where}: stage names may use only letters, digits, _ . -")
+        fail(f"{where}: stage names may use only letters, digits, _ . - and not start with . or -")
     if not isinstance(spec, dict):
         fail(f"{where}: want a mapping with script, partition, resources")
     extra = sorted(set(spec) - {"script", "partition", "resources"})
@@ -727,7 +740,7 @@ for stage, spec in stages.items():
     script = spec.get("script")
     if not isinstance(script, str):
         fail(f"{where}: needs 'script: batch_cpu/<name>' or 'batch_gpu/<name>'")
-    match = re.fullmatch(r"(?:hpc/)?batch_(cpu|gpu)/([A-Za-z0-9_.-]+)", script)
+    match = re.fullmatch(r"(?:hpc/)?batch_(cpu|gpu)/([A-Za-z0-9_][A-Za-z0-9_.-]*)", script)
     if not match:
         fail(f"{where}: script '{script}' is not a file under hpc/batch_cpu/ or hpc/batch_gpu/")
     batch, script_name = match.groups()
@@ -758,18 +771,35 @@ for stage, spec in stages.items():
                 fail(f"{where}: {key} {value!r} is not a SLURM value")
             value = str(value)
             if not re.fullmatch(PATTERNS[key], value):
+                if key == "gres":
+                    fail(f"{where}: refusing gres '{value}' (want gpu:N or gpu:<type>:N with N >= 1)")
                 fail(f"{where}: refusing {key} '{value}'")
             values[key] = value
 
-    # The partition rule, for every stage in the file, before anything is selected.
-    if "gpu" in partition.split(","):
+    # The partition rule, for every stage in the file, before anything is selected. A
+    # GPU stage (a valid GPU gres), a batch_gpu/ script and a partition naming gpu go
+    # together: any one without the other two is refused.
+    gpu_stage = bool(values["gres"])  # only a valid gpu:N / gpu:<type>:N gets this far
+    on_gpu = "gpu" in partition.split(",")
+    if on_gpu:
         if cpu_only_repo:
             fail(
                 f"{where}: partition '{partition}' names gpu, and this repo runs CPU jobs "
                 f"only on --partition=ral (AGENTS.md); {GPU_RULE}"
             )
-        if not values["gres"]:
-            fail(f"{where}: a CPU stage (no gres) on partition '{partition}' is refused: {GPU_RULE}")
+        if not gpu_stage:
+            fail(f"{where}: a CPU stage (no GPU gres) on partition '{partition}' is refused: {GPU_RULE}")
+        if batch != "gpu":
+            fail(
+                f"{where}: partition '{partition}' names gpu, so the script must be under "
+                f"batch_gpu/, not batch_{batch}/: {GPU_RULE}"
+            )
+    if batch == "gpu" and not gpu_stage:
+        fail(f"{where}: a batch_gpu/ script needs a GPU gres (gpu:N or gpu:<type>:N with N >= 1)")
+    if gpu_stage and batch != "gpu":
+        fail(f"{where}: gres '{values['gres']}' makes this a GPU stage; its script must be under batch_gpu/")
+    if gpu_stage and not on_gpu:
+        fail(f"{where}: a GPU stage (gres '{values['gres']}') must name the gpu partition (got '{partition}')")
 
     records.append([stage, batch, script_name, partition] + [values[k] for k in RESOURCES])
 

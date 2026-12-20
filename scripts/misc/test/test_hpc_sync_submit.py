@@ -197,6 +197,14 @@ def test_campaign_from_environment(rig):
     assert len(rig.actions("lifecycle_p4")) == 1
 
 
+@pytest.mark.parametrize("name", ["..", ".", "../escape"])
+def test_dot_campaign_from_environment_is_refused(rig, name):
+    for args in (["submit", "--cpu", SCRIPT], ["cancel", "12345"]):
+        result = rig(*args, extra_env={"CAMPAIGN": name})
+        assert result.returncode != 0
+    assert rig.ssh_calls() == [] and rig.sbatch_calls() == []
+
+
 def test_a_failed_sbatch_is_logged_with_its_exit_code(rig):
     result = rig("submit", "--cpu", SCRIPT, extra_env={"STUB_SBATCH_EXIT": "1"})
     assert result.returncode != 0
@@ -252,6 +260,9 @@ def test_dry_run_touches_nothing(rig):
         ["--env", "LD_PRELOAD=/tmp/x.so"],
         ["--env", "PATH=/tmp"],
         ["--campaign", "../escape"],
+        ["--campaign", ".."],  # would log to the project root
+        ["--campaign", "."],
+        ["--campaign", ".hidden"],
         ["--time"],  # missing value
         ["other_script"],  # a second script
     ],
@@ -579,3 +590,101 @@ def test_act_the_shipped_example_dry_runs(rig):
     (line,) = _act_lines(rig, "example")
     assert line["args"] == ["--dry-run"] and line["exit"] == 0
     assert rig.sbatch_calls() == []
+
+
+# Review finding 3: a stage is a GPU stage only with gres gpu:N or gpu:<type>:N
+# (N >= 1), and a GPU stage, a batch_gpu/ script and a gpu partition go together.
+
+
+def _stage(script, partition, gres=None):
+    resources = '{cpus: 4, array: "0-1"' + (f', gres: "{gres}"' if gres is not None else "") + "}"
+    return (
+        "campaign: packet_gres\nstages:\n  s:\n"
+        f"    script: {script}\n    partition: {partition}\n    resources: {resources}\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "script, partition, gres, message",
+    [
+        ("batch_gpu/submit_gpu_x", "gpu", "none", "refusing gres 'none'"),
+        ("batch_gpu/submit_gpu_x", "gpu", "gpu:0", "refusing gres 'gpu:0'"),
+        ("batch_gpu/submit_gpu_x", "gpu", "gpu:a100:0", "refusing gres 'gpu:a100:0'"),
+        ("batch_gpu/submit_gpu_x", "gpu", "gpu", "refusing gres 'gpu'"),
+        ("batch_gpu/submit_gpu_x", "gpu", "gpu:01", "refusing gres 'gpu:01'"),
+        ("batch_gpu/submit_gpu_x", "gpu", "mps:1", "refusing gres 'mps:1'"),
+        # gres missing on a batch_gpu script: a CPU stage on gpu, or a batch_gpu script on ral.
+        ("batch_gpu/submit_gpu_x", "gpu", None, "hpc_ral.md"),
+        ("batch_gpu/submit_gpu_x", "ral,gpu", None, "hpc_ral.md"),
+        ("batch_gpu/submit_gpu_x", "ral", None, "batch_gpu/ script needs a GPU gres"),
+        # a gpu partition with a batch_cpu script, gres or not.
+        ("batch_cpu/submit_cpu_y", "gpu", "gpu:1", "hpc_ral.md"),
+        ("batch_cpu/submit_cpu_y", "gpu,ral", "gpu:a100:2", "hpc_ral.md"),
+        # a GPU gres on a batch_cpu script, or a GPU stage off the gpu partition.
+        ("batch_cpu/submit_cpu_y", "ral", "gpu:1", "must be under batch_gpu/"),
+        ("batch_gpu/submit_gpu_x", "ral", "gpu:1", "must name the gpu partition"),
+    ],
+)
+def test_act_gres_must_be_a_real_gpu_request_on_a_batch_gpu_script(rig, script, partition, gres, message):
+    f = _campaign(rig, _stage(script, partition, gres))
+    for extra in ([], ["--dry-run"]):
+        result = rig("act", "submit", f, *extra)
+        assert result.returncode != 0
+        if CPU_ONLY and "gpu" in partition.split(",") and not message.startswith("refusing"):
+            assert "CPU jobs" in result.stderr, result.stderr
+        else:
+            assert message in result.stderr, result.stderr
+    assert rig.ssh_calls() == [] and rig.sbatch_calls() == []
+    assert not (rig.remote_root / "campaign" / "packet_gres").exists()
+
+
+@pytest.mark.parametrize("gres", ["gpu:1", "gpu:a100:2"])
+def test_act_valid_gpu_gres_is_passed_to_sbatch(rig, gres):
+    f = _campaign(rig, _stage("batch_gpu/submit_gpu_x", "gpu", gres))
+    result = rig("act", "submit", f)
+    if CPU_ONLY:
+        assert result.returncode != 0
+        assert "CPU jobs" in result.stderr
+        assert rig.ssh_calls() == [] and rig.sbatch_calls() == []
+        return
+    assert result.returncode == 0, result.stdout + result.stderr
+    (call,) = rig.sbatch_calls()
+    assert call["argv"] == [
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--array=0-1",
+        f"--gres={gres}",
+        "submit_gpu_x",
+    ]
+    assert Path(call["cwd"]) == rig.remote_root / "hpc" / "batch_gpu"
+
+
+# Review finding 11: the campaign name is a directory under campaign/ on RAL, so never
+# "." or ".." (which would put actions.log in the project root or above it).
+
+
+@pytest.mark.parametrize("name", [".", "..", "...", ".hidden", "-x", ""])
+def test_act_dot_and_dash_campaign_names_are_refused(rig, name):
+    f = _campaign(rig, f'campaign: "{name}"\nstages:\n' + CPU_STAGE)
+    result = rig("act", "submit", f, "--dry-run")
+    assert result.returncode != 0
+    assert "'campaign' must be a name" in result.stderr, result.stderr
+    assert rig.ssh_calls() == []
+    assert not (rig.remote_root / "actions.log").exists()
+    assert not (rig.remote_root.parent / "actions.log").exists()
+
+
+@pytest.mark.parametrize("stage", [".", ".."])
+def test_act_dot_stage_names_are_refused(rig, stage):
+    f = _campaign(rig, "campaign: packet_dot\nstages:\n" + CPU_STAGE.replace("  cpu:", f'  "{stage}":'))
+    result = rig("act", "submit", f, "--dry-run")
+    assert result.returncode != 0
+    assert "stage names" in result.stderr, result.stderr
+    assert rig.ssh_calls() == []
+
+
+def test_act_campaign_name_with_inner_dots_is_fine(rig):
+    f = _campaign(rig, "campaign: run_1.2-b\nstages:\n" + CPU_STAGE)
+    result = rig("act", "submit", f, "--dry-run")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert len(_act_lines(rig, "run_1.2-b")) == 1

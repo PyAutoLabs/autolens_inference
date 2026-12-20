@@ -3,19 +3,25 @@
 #   hpc/sync act submit hpc/campaign.yaml.example --dry-run        # log it, submit nothing
 #   hpc/sync act submit <file> [--stage S] [--indices SPEC]        # submit (after the human's /go)
 #
-# campaign   the name of campaign/<name>/actions.log on RAL (letters, digits, _ . -).
+# campaign   the name of campaign/<name>/actions.log on RAL (letters, digits, _ . -; not
+#            starting with . or -, so never . or ..).
 # stages     submitted in file order; --stage picks one.
 #   script     a submit script under hpc/batch_cpu/ or hpc/batch_gpu/; sbatch runs from
 #              that folder, so the script's relative #SBATCH -o/-e paths work.
-#   partition  ral or gpu, or a comma list (ral,gpu). A CPU stage (no gres) may not name
-#              gpu at all: CPU arrays never go on gpu, ral,gpu or gpu,ral (PyAutoMind
-#              policy/hpc_ral.md). act refuses the whole file before anything runs.
+#   partition  ral or gpu, or a comma list (ral,gpu). A GPU stage, a batch_gpu/ script
+#              and a partition naming gpu go together: a GPU stage needs a batch_gpu/
+#              script and the gpu partition, a batch_gpu/ script needs a GPU gres, and a
+#              CPU stage (batch_cpu/, no gres) may not name gpu at all: CPU arrays never
+#              go on gpu, ral,gpu or gpu,ral (PyAutoMind policy/hpc_ral.md). act refuses
+#              the whole file before anything runs.
 #   resources  all optional; an omitted one leaves the script's own #SBATCH line in charge.
 #     cpus       --cpus-per-task          mem    --mem (e.g. 16G)
 #     time       --time; quote it ("06:00:00"), or YAML may read it as a number
 #     array      --array (e.g. "0-9"); --indices SPEC replaces it for every selected stage
 #     throttle   at most N array tasks at once (--array=<array>%N); needs an array
-#     gres       --gres (e.g. "gpu:1"); its presence is what makes a stage a GPU stage
+#     gres       --gres; only gpu:N or gpu:<type>:N with N >= 1 (e.g. "gpu:1",
+#                "gpu:a100:2"), and that is what makes a stage a GPU stage. Any other
+#                value ("none", "gpu:0") is refused; a CPU stage leaves gres out.
 
 campaign: example
 stages:
