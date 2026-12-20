@@ -190,6 +190,12 @@ an rsync target.
   results.
 - **Partitions:** the A100s are on `--partition=gpu`. The CPU partition is `ral`. There is
   **no `cpu` partition on RAL**; a submit that asks for one is rejected.
+- **Campaign submits go through `hpc/sync act submit <campaign.yaml> [--stage S]
+  [--indices SPEC] [--dry-run]`** (schema in `hpc/campaign.yaml.example`). Every `act`,
+  a dry run included, appends one line to `campaign/<name>/actions.log` on RAL, and a CPU
+  stage (no `gres`) on `gpu`, `ral,gpu` or `gpu,ral` is refused before anything runs or
+  is logged. A session runs it only after the human's per-packet `/go` (PyAutoBrain
+  `AUTONOMY.md`).
 - The PyAuto* libraries resolve from the shared checkouts on `PYTHONPATH`
   (`source activate.sh`) and are updated with `HPCPullPyAuto` — never pip-installed.
 
