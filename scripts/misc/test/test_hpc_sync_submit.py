@@ -625,7 +625,9 @@ def _stage(script, partition, gres=None):
         ("batch_gpu/submit_gpu_x", "ral", "gpu:1", "must name the gpu partition"),
     ],
 )
-def test_act_gres_must_be_a_real_gpu_request_on_a_batch_gpu_script(rig, script, partition, gres, message):
+def test_act_gres_must_be_a_real_gpu_request_on_a_batch_gpu_script(
+    rig, script, partition, gres, message
+):
     f = _campaign(rig, _stage(script, partition, gres))
     for extra in ([], ["--dry-run"]):
         result = rig("act", "submit", f, *extra)
@@ -676,7 +678,9 @@ def test_act_dot_and_dash_campaign_names_are_refused(rig, name):
 
 @pytest.mark.parametrize("stage", [".", ".."])
 def test_act_dot_stage_names_are_refused(rig, stage):
-    f = _campaign(rig, "campaign: packet_dot\nstages:\n" + CPU_STAGE.replace("  cpu:", f'  "{stage}":'))
+    f = _campaign(
+        rig, "campaign: packet_dot\nstages:\n" + CPU_STAGE.replace("  cpu:", f'  "{stage}":')
+    )
     result = rig("act", "submit", f, "--dry-run")
     assert result.returncode != 0
     assert "stage names" in result.stderr, result.stderr
