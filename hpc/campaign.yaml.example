@@ -1,0 +1,29 @@
+# A campaign file for `hpc/sync act submit`. Copy it, edit it, then:
+#
+#   hpc/sync act submit hpc/campaign.yaml.example --dry-run        # log it, submit nothing
+#   hpc/sync act submit <file> [--stage S] [--indices SPEC]        # submit (after the human's /go)
+#
+# campaign   the name of campaign/<name>/actions.log on RAL (letters, digits, _ . -).
+# stages     submitted in file order; --stage picks one.
+#   script     a submit script under hpc/batch_cpu/ or hpc/batch_gpu/; sbatch runs from
+#              that folder, so the script's relative #SBATCH -o/-e paths work.
+#   partition  ral or gpu, or a comma list (ral,gpu). A CPU stage (no gres) may not name
+#              gpu at all: CPU arrays never go on gpu, ral,gpu or gpu,ral (PyAutoMind
+#              policy/hpc_ral.md). act refuses the whole file before anything runs.
+#   resources  all optional; an omitted one leaves the script's own #SBATCH line in charge.
+#     cpus       --cpus-per-task          mem    --mem (e.g. 16G)
+#     time       --time; quote it ("06:00:00"), or YAML may read it as a number
+#     array      --array (e.g. "0-9"); --indices SPEC replaces it for every selected stage
+#     throttle   at most N array tasks at once (--array=<array>%N); needs an array
+#     gres       --gres (e.g. "gpu:1"); its presence is what makes a stage a GPU stage
+
+campaign: example
+stages:
+  a100:
+    script: batch_gpu/submit_fixed_problems_nautilus_jax_gpu
+    partition: gpu
+    resources: {cpus: 4, mem: 16G, time: "06:00:00", array: "0-9", throttle: 2, gres: "gpu:1"}
+  cpu:
+    script: batch_cpu/submit_hst_cleanslate_numba_cpu_dense
+    partition: ral
+    resources: {cpus: 8, mem: 32G, time: "12:00:00", array: "0-3", throttle: 2}
