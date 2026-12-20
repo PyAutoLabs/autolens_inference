@@ -184,8 +184,10 @@ an rsync target.
   hpc/sync.conf` first; `sync.conf` is gitignored). `output/` and `results/` map 1:1 onto
   the local checkout, and RAL's `hpc/batch_{gpu,cpu}/{output,error}` land under
   `logs/{output,error}`.
-- **Results are committed locally**, from this checkout, by a human reading them — never
-  by a job on RAL.
+- **Results are committed locally**, from this checkout, by a human reading them.
+  A worker may commit results on a branch and open a PR; the human's merge of that PR at
+  `/prm` counts as the human reading and committing them. A job on RAL never commits
+  results.
 - **Partitions:** the A100s are on `--partition=gpu`. The CPU partition is `ral`. There is
   **no `cpu` partition on RAL**; a submit that asks for one is rejected.
 - The PyAuto* libraries resolve from the shared checkouts on `PYTHONPATH`
