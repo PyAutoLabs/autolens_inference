@@ -1617,6 +1617,7 @@ _Only one config has run for this target and seed — a parity view needs at lea
 | `hst/multi_galaxy_delaunay_fixed/seed0` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 0 | 7.73 h | 197,606 | — | — | 11,790.83 | 2026.8.17.1 |
 | `hst/multi_galaxy_delaunay_fixed/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 7.34 h | 191,935 | — | — | 11,792.65 | 2026.8.17.1 |
 | `hst/multi_galaxy_delaunay_fixed/seed2` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 2 | 7.58 h | 198,187 | — | — | 11,791.71 | 2026.8.17.1 |
+| `hst/multi_galaxy_hard_delaunay/seed1` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 6.01 h | 453,480 | — | — | 22,620.28 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed1` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1888.8 s | 293,800 | — | — | -479,257.63 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1768.7 s | 543,868 | — | — | -483,317.11 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1.35 h | 1,477,178 | — | — | -483,474.25 | 2026.8.17.1 |
