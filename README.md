@@ -1575,6 +1575,7 @@ _Only one config has run for this target and seed — a parity view needs at lea
 | `hst/imaging_mge_fixed/seed0` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 0 | 739.3 s | 222,807 | — | — | 31,979.01 | 2026.8.17.1 |
 | `hst/imaging_mge_fixed/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 670.6 s | 218,990 | — | — | 31,979.11 | 2026.8.17.1 |
 | `hst/imaging_mge_fixed/seed2` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 2 | 641.9 s | 206,793 | — | — | 31,983.28 | 2026.8.17.1 |
+| `hst/multi_galaxy_hard_delaunay/seed1` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 6.01 h | 453,480 | — | — | 22,620.28 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed1` | nautilus | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1888.8 s | 293,800 | — | — | -479,257.63 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1768.7 s | 543,868 | — | — | -483,317.11 | 2026.8.17.1 |
 | `hst/multi_galaxy_hard_mge/seed1` | nss | hst | `hpc_a100_jax_gpu_dense_fp64` | 1 | 1.35 h | 1,477,178 | — | — | -483,474.25 | 2026.8.17.1 |
