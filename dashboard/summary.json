@@ -22,7 +22,7 @@
   },
   "evidence_updated_at": null,
   "evidence_updated_at_reason": "Legacy result rows do not record measurement timestamps",
-  "generated_at": "2026-12-22T10:39:25Z",
+  "generated_at": "2026-12-22T16:41:21Z",
   "generation_basis": "Source commit timestamp; not a measurement or check-in time",
   "limitations": [
     "No scientific acceptance or convergence inferred from process completion; acceptance is accepted only where a declared human ruling of record names the run and its fit-quality criterion holds (scientific.reason)",
@@ -30,7 +30,7 @@
     "No evidence from the retired inference programme is imported",
     "Archived rows belong to this project's September 2026 runs and are historical, not current baselines"
   ],
-  "producer_revision": "40fd3af77bb5134991b8d47da54524e7dac1829f",
+  "producer_revision": "a043a551fe9f96aab955d128e0dbdc1263ba6a62",
   "project": "autolens_inference",
   "records": [
     {
@@ -192352,7 +192352,7 @@
   ],
   "schema": "inference-summary",
   "scope": "inference",
-  "source_commit": "40fd3af77bb5134991b8d47da54524e7dac1829f",
+  "source_commit": "a043a551fe9f96aab955d128e0dbdc1263ba6a62",
   "valid_until": null,
   "version": 1
 }
