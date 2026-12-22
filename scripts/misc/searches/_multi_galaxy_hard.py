@@ -18,9 +18,14 @@ linear Gaussians with free centre and ellipticity plus a PowerLaw with free cent
 Einstein radius and slope; an external shear; two MGE sources of 20 Gaussians at z = 1.0:
 30 + 2 + 8 = **40** free parameters) but **realistic priors** (human decision 2026-12-02,
 autolens_profiling#540): the library defaults, as the N = 15 ``searches_minimal/_setup.py`` uses,
-except a sigma = 0.1" Gaussian on each lens's light and mass centre at its observed position. The
-profiling cell's narrow truth priors only choose where a likelihood is timed; a sampler run needs
-the priors a real fit would use. Rows record ``prior_policy: realistic``.
+except a sigma = 0.1" Gaussian on each lens's light and mass centre at its observed position, and
+a sigma = 0.1" Gaussian on each source's centre at its rough source-plane position. The two sources
+share a redshift, so with identical centre priors they are exchangeable and a run can land on
+either labelling; the source-centre priors stop that (autolens_inference#79). The profiling cell's
+narrow truth priors only choose where a likelihood is timed; a sampler run needs the priors a real
+fit would use. Rows record ``prior_policy: realistic_source_centres``; rows run before #79 record
+``realistic`` (broad source centres), and :func:`relabel_sources` puts any of them that landed on
+the swapped labelling back into truth order.
 
 The analysis is ``al.AnalysisImaging(dataset, use_jax=...)`` with the library's default
 ``Settings``, as the N = 15 ``searches_minimal/_setup.py::build_analysis`` builds it.
@@ -359,9 +364,14 @@ NUMBA_WORKER_THREADS = {"NUMBA_NUM_THREADS": "1"}
 
 
 #: The prior policy every row records (human decision 2026-12-02, #540).
-PRIOR_POLICY = "realistic"
+PRIOR_POLICY = "realistic_source_centres"
+#: A pixelized variant has no source centres, so #79 left its priors as they were.
+PIXELIZED_PRIOR_POLICY = "realistic"
 #: Sigma of the GaussianPrior on each lens's light and mass centre, around its observed position.
 LENS_CENTRE_SIGMA = 0.1
+#: Sigma of the GaussianPrior on each source's centre, around its rough source-plane position
+#: (autolens_inference#79: the two z = 1.0 sources otherwise swap labels).
+SOURCE_CENTRE_SIGMA = 0.1
 
 
 #: The profiled pixelized presets (autolens_profiling ``_production_config``:
@@ -486,7 +496,11 @@ def build_model_realistic(variant: str = VARIANT):
       ``mge_model_from``'s defaults with ``centre_prior_is_uniform=False``, as N = 15 passes it;
     - **except the lens centres**: each lens's light centre and its (separate) mass centre get a
       ``GaussianPrior(sigma=0.1")`` on the observed galaxy position (the truth centre, standing in
-      for a position read off the image), which stops the three lenses swapping labels.
+      for a position read off the image), which stops the three lenses swapping labels;
+    - **and the source centres**: each source's centre gets a ``GaussianPrior(sigma=0.1")`` on its
+      rough source-plane position (the truth centre, standing in for a position from a quick
+      first fit). Both sources sit at z = 1.0, so with identical priors they are exchangeable
+      and runs land on either labelling (autolens_inference#79); the priors stop that.
 
     Lenses, shear and sources are created in that order, as in the profiling cell.
     """
@@ -522,12 +536,14 @@ def build_model_realistic(variant: str = VARIANT):
         return af.Collection(galaxies=af.Collection(**lenses, source=source), fields=field)
 
     sources = {}
-    for j in range(len(truth["sources"])):
+    for j, (centre, _axis_ratio, _angle) in enumerate(truth["sources"]):
         source_bulge = al.model_util.mge_model_from(
             mask_radius=spec.mask_radius,
             total_gaussians=20,
             gaussian_per_basis=1,
             centre_prior_is_uniform=False,
+            centre=tuple(centre),
+            centre_sigma=SOURCE_CENTRE_SIGMA,
         )
         sources[f"source_{j}"] = af.Model(al.Galaxy, redshift=1.0, bulge=source_bulge)
 
@@ -567,6 +583,81 @@ def truth_value(path: str, variant: str = VARIANT) -> float:
         return float(centre[int(leaf[-1])])
     ell = al.convert.ell_comps_from(axis_ratio=axis_ratio, angle=angle)
     return float(ell[int(leaf[-1])])
+
+
+#: A labelling is accepted only when both of its matched source centres lie this close (arcsec)
+#: to the truth...
+SOURCE_MATCH_TOLERANCE = 0.1
+#: ...and the other labelling's total centre distance is larger by at least this much (arcsec).
+SOURCE_MATCH_MARGIN = 0.2
+
+
+def _source_centre(block: dict, j: int, *, median: bool) -> tuple[float, float] | None:
+    values = []
+    for axis in (0, 1):
+        value = block.get(f"galaxies.source_{j}.bulge.profile_list.0.centre_{axis}")
+        if median:
+            value = value.get("median") if isinstance(value, dict) else None
+        if not isinstance(value, (int, float)):
+            return None
+        values.append(float(value))
+    return values[0], values[1]
+
+
+def source_label_permutation(posterior: dict, truths: dict) -> tuple[int, int] | None:
+    """Which truth source each fitted source is: (0, 1) in truth order, (1, 0) swapped.
+
+    Compares the posterior medians of the two source centres with the truth centres. Returns
+    None when a centre is missing, or when neither labelling matches cleanly: both matched
+    centres within :data:`SOURCE_MATCH_TOLERANCE` and the other labelling worse by
+    :data:`SOURCE_MATCH_MARGIN` in total (a wrong-mode run matches neither, so is never swapped).
+    """
+    if not posterior or not truths:
+        return None
+    fitted = [_source_centre(posterior, j, median=True) for j in (0, 1)]
+    true = [_source_centre(truths, j, median=False) for j in (0, 1)]
+    if None in fitted or None in true:
+        return None
+    for order in ((0, 1), (1, 0)):
+        matched = [math.dist(fitted[j], true[order[j]]) for j in (0, 1)]
+        other = [math.dist(fitted[j], true[1 - order[j]]) for j in (0, 1)]
+        if (
+            max(matched) < SOURCE_MATCH_TOLERANCE
+            and sum(other) - sum(matched) > SOURCE_MATCH_MARGIN
+        ):
+            return order
+    return None
+
+
+def _swap_sources(block: dict) -> dict:
+    swapped = {}
+    for key, value in block.items():
+        for a, b in (
+            ("galaxies.source_0.", "galaxies.source_1."),
+            ("galaxies.source_1.", "galaxies.source_0."),
+        ):
+            if key.startswith(a):
+                key = b + key[len(a) :]
+                break
+        swapped[key] = value
+    return swapped
+
+
+def relabel_sources(row: dict) -> bool:
+    """Put a row that landed on the swapped source labelling back into truth order.
+
+    When :func:`source_label_permutation` says (1, 0), the ``source_0`` / ``source_1`` entries
+    of ``posterior`` and ``max_likelihood_parameters`` are swapped (``truths`` are already in
+    truth order and never change) and ``source_labels_relabelled`` is set. Any other row is
+    left unchanged. Returns whether the row changed (autolens_inference#79).
+    """
+    if source_label_permutation(row.get("posterior") or {}, row.get("truths") or {}) != (1, 0):
+        return False
+    for block in ("posterior", "max_likelihood_parameters"):
+        if isinstance(row.get(block), dict):
+            row[block] = _swap_sources(row[block])
+    row["source_labels_relabelled"] = True
+    return True
 
 
 def posterior_path_of(name) -> str:
@@ -1032,9 +1123,25 @@ RESUMED_TIMING_NOTE = (
 )
 
 
+def is_unfinished_row(row_path: Path) -> bool:
+    """Whether ``row_path`` is the ``failed`` row of a killed first segment: not completed, and
+    not itself a resumed row (only two segments are ever summed)."""
+    try:
+        row = json.loads(row_path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return False
+    return (
+        row.get("completed") is False
+        and str(row.get("status")).startswith("failed:")
+        and not row.get("resumed")
+    )
+
+
 def refuse_existing(row_path: Path, output_dir: Path, *, resume: bool) -> None:
     """Refuse to overwrite a timed leg. Without ``resume`` an existing row *or* output folder
-    refuses; with it only a row does (the output folder is what is resumed)."""
+    refuses; with it only a completed or already resumed row does (the output folder is what is
+    resumed). A segment killed by SLURM's time limit catches SIGTERM and writes a ``failed`` row
+    on its way out, so that row must not block the resume that finishes the leg."""
     if not resume:
         if row_path.exists() or output_dir.exists():
             # A timed leg is never resumed (a resumed Nautilus clock reads 3-4x high) nor overwritten.
@@ -1043,10 +1150,10 @@ def refuse_existing(row_path: Path, output_dir: Path, *, resume: bool) -> None:
                 "move it aside to rerun this leg fresh"
             )
         return
-    if row_path.exists():
+    if row_path.exists() and not is_unfinished_row(row_path):
         raise SystemExit(
             f"--resume: {row_path.relative_to(ROOT)} already exists: a resumed segment never "
-            "overwrites a row"
+            "overwrites a row, except the failed row its own killed segment wrote"
         )
     if not output_dir.exists():
         raise SystemExit(
@@ -1364,7 +1471,7 @@ def run_search(argv=None, *, sampler: str, variant: str = VARIANT) -> int:
         "model": model_id(model),
         "model_description": MODEL_DESCRIPTIONS[variant],
         "free_parameters": model.prior_count,
-        "prior_policy": PRIOR_POLICY,
+        "prior_policy": PRIOR_POLICY if variant == VARIANT else PIXELIZED_PRIOR_POLICY,
         "pipeline": "search",
         "sampler": sampler,
         "leg": leg.name,
@@ -1467,6 +1574,7 @@ def run_search(argv=None, *, sampler: str, variant: str = VARIANT) -> int:
     try:
         row.update(diagnostics(af, result, model, analysis))
         row["truths"] = truths_from(model, variant)
+        relabel_sources(row)  # a no-op for a pixelized variant: one source, no source centres
         row["log_likelihood_at_truth"] = log_likelihood_at_truth(model, analysis, variant)
     except Exception as exc:  # the fit completed; a diagnostics failure never costs the row
         row["status"] = f"complete; diagnostics failed: {type(exc).__name__}: {exc}"

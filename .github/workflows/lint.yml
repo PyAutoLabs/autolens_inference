@@ -229,3 +229,9 @@ jobs:
           python scripts/multi_galaxy_hard/rectangular/samplers/nautilus.py --leg a100_nautilus_live150
           python scripts/multi_galaxy_hard/rectangular/samplers/nss.py --leg a100_nss_live500
           python scripts/multi_galaxy_hard/probes/gradient_fd.py
+          # autolens_inference#81: the fixed single-search problems (Insight phase 2a).
+          for leaf in imaging/mge interferometer/mge group/mge multi_galaxy/mge \
+              point_source_image/image_plane cluster/source_plane cluster/image_plane \
+              weak/isothermal; do
+            python scripts/$leaf/samplers/fixed_search.py --sampler nss
+          done

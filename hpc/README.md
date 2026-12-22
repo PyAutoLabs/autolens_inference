@@ -369,6 +369,7 @@ run the four sampler leaves of `scripts/imaging/rectangular/samplers/` on frozen
 | `batch_gpu/submit_hst_cleanslate_mass_samplers_jax_gpu_dense` | `imaging/rectangular/{nautilus,emcee}` | `gpu` | `0-11%4` | clean-slate wave 1 attempt 2: Nautilus and Emcee × seeds 0-2 × both light modes on the frozen A100 dense problems (NUTS/SMC deferred, A100 OOM) |
 | `batch_cpu/submit_hst_cleanslate_mass_samplers_jax_cpu_dense` | `imaging/rectangular/{nautilus,emcee}` | `ral` | `0-11%6` | the same 12 arms on the frozen RAL CPU dense problems; waits for the CPU base rows |
 | `batch_{gpu,cpu}/submit_p4_*` (9, generated) | `imaging/slam/hst`, `imaging/slam/hst_delaunay` | `gpu`, `ral` | `0-1` / `1` / — | phase 4 on pin 2026.10.25.1: the imaging/hst wall-time gaps and the RAL cores sweep (below) |
+| `batch_gpu/submit_fixed_problems_{nautilus,nss}_jax_gpu` | `<setup>/samplers/fixed_search` (8) | `gpu` | `0-23%1` | Insight phase 2a (#81): the fixed single-search problems of the eight non-pixelized setups, Nautilus / af.NSS × seeds 0-2, pin 2026.12.1.1; run from the RAL worktree (`--env AP_ROOT=...`), campaign `insight_phase2a` |
 
 ### The clean-slate submits (2026-10-17)
 

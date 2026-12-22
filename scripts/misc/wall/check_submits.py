@@ -259,6 +259,15 @@ LEGACY_CELLS.update(
     }
 )
 
+# autolens_inference#84: the Pandora (Abell 2744) cluster leaves. Same family as the Simple
+# `modeling` leaves, but its own cost profile, so its own cell by the same rule.
+LEGACY_CELLS.update(
+    {
+        f"cluster/{variant}/validation/pandora_modeling": f"cluster/search/pandora_{variant}"
+        for variant in ("source_plane", "image_plane")
+    }
+)
+
 
 def cells_run(text: str) -> tuple[set[str], set[str]]:
     """The cell ids a submit actually runs, and its instruments.

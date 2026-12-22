@@ -1,0 +1,179 @@
+{
+  "schema_version": 3,
+  "target": "cluster/source_plane/pandora/modeling_source_plane/seed0",
+  "variant": "modeling_source_plane",
+  "likelihood": {
+    "dataset_type": "cluster",
+    "variant": "source_plane"
+  },
+  "model_variant": "default",
+  "transformer": null,
+  "results_tag": null,
+  "library_revisions": {
+    "PyAutoFit": "ef0e9b2c76f9f76c5e9bf00c8d62bbe249ab0df7",
+    "PyAutoArray": "2d1a4db394bd19eaf769d910e82d587fc21348f3",
+    "PyAutoGalaxy": "bc42f2a8ce2212a918e060e4f6c1ca3671e25dd4",
+    "PyAutoLens": "16d9ac02043fb73ce9b11088c8d1bbef48334ade",
+    "PyAutoNerves": "05530bac8ee31c606489a9db1e100c5e1033ff42"
+  },
+  "release_pin": null,
+  "slurm_job_id": null,
+  "config_name": "local_jax_cpu_na_fp64",
+  "backend": "jax_cpu",
+  "inversion": "na",
+  "precision": "fp64",
+  "instrument": "pandora",
+  "dataset_class": "cluster",
+  "seed": 0,
+  "sampler": "nautilus",
+  "version": "2026.8.17.1",
+  "device": {
+    "backend": "cpu",
+    "device": "cpu:0",
+    "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false",
+    "omp_num_threads": "1",
+    "cpu_count": 12
+  },
+  "cores": 12,
+  "use_jax": true,
+  "memo": "off",
+  "fit_positions_cls": "FitPositionsSourceSolved",
+  "point_solver": {
+    "kind": "certified",
+    "class": "CertifiedPointSolver",
+    "settings": {
+      "field_box": {
+        "y_min": -60.0,
+        "y_max": 60.0,
+        "x_min": -60.0,
+        "x_max": 60.0
+      },
+      "field_box_source": "CertifiedPointSolver.for_grid on the standard cell's grid",
+      "grid_shape_native": [
+        120,
+        120
+      ],
+      "grid_pixel_scales": 1.0,
+      "scale": null,
+      "start_scale": 2.0,
+      "stop_scale": 0.01,
+      "magnification_threshold": 0.1,
+      "slot_rule": "R7",
+      "repair": false,
+      "defaults": "library defaults except the field box and magnification_threshold"
+    },
+    "used_by_fit": false,
+    "note": "carried by the analyses as the workspace's are; the fit solves nothing"
+  },
+  "point_datasets": 7,
+  "point_images": 24,
+  "scaling_members": 188,
+  "gallery_revision": "017c8673aba5a579b2cba3318a3d1bae34b9b595",
+  "truth_kind": "reference model, not a truth: the gallery's fixed starting configuration (autolens_visualization scripts/cluster_pandora/visualization.py at 017c8673aba5a579b2cba3318a3d1bae34b9b595: mass.csv dPIE pair + NFW host, 188 members at sigma_ref 150 km/s); truth_delta_sigma measures distance from it",
+  "convergence_note": "unconverged (annotated 2026-12-13, autolens_inference#84): Nautilus finished, but the two seeds disagree (log Z -1126.2 vs -1104.3, max log L -1090.4 vs -1059.6) and main_0 sigma, both main r_cut sit on the lower edges of their x5 prior boxes. main_0 is driven towards no mass, which moves into the members and main_1. Unverified reading: the 11-parameter cell (fixed host mass_at_200, fixed member scalings) is too rigid for Abell 2744. Not a validated Pandora fit; do not cite as one.",
+  "family_tracing": "shared (AnalysisPoint.list_from)",
+  "stages_requested": null,
+  "stages_from": null,
+  "chain_wall_s": 214.14536333084106,
+  "chain_wall_excludes": [],
+  "chain_wall_note": "chain_wall_s is the sum of the sampler walls (wall_s) of the stages this row's process fitted; a stage loaded from another config (shared_from_config) is excluded and listed in chain_wall_excludes",
+  "test_mode": false,
+  "status": "complete",
+  "stages": [
+    {
+      "name": "modeling[1]",
+      "free_parameters": 11,
+      "n_live": 100,
+      "n_batch": 50,
+      "wall_s": 214.14536333084106,
+      "total_wall_s": 2241.177964252998,
+      "compile_s": 13.983038703001512,
+      "likelihood_evals": 10700,
+      "log_evidence": -1126.1810392417942,
+      "log_evidence_err": null,
+      "log_evidence_err_note": "nautilus 1.0.5 exposes no log_z_err; samples_info carries only log_evidence, total_samples, time and number_live_points.",
+      "max_log_likelihood": -1090.4399330231108,
+      "posterior": {
+        "0.galaxies.main_0.mass.centre_0": {
+          "median": -30.750276385185845,
+          "sigma": 0.08122971104815768,
+          "lower_1": -30.831487373533157,
+          "upper_1": -30.669027951436842
+        },
+        "0.galaxies.main_0.mass.centre_1": {
+          "median": 14.094918676215261,
+          "sigma": 0.0821979160916575,
+          "lower_1": 14.016650710795343,
+          "upper_1": 14.181046542978658
+        },
+        "0.galaxies.main_0.mass.r_cut": {
+          "median": 4.752196251140819,
+          "sigma": 0.6408254985038933,
+          "lower_1": 4.2340492471384055,
+          "upper_1": 5.515700244146192
+        },
+        "0.galaxies.main_0.mass.sigma": {
+          "median": 64.62804640789679,
+          "sigma": 4.559548111678318,
+          "lower_1": 60.1614458953466,
+          "upper_1": 69.28054211870324
+        },
+        "0.galaxies.main_1.mass.centre_0": {
+          "median": -10.743987965056395,
+          "sigma": 0.04599309200657942,
+          "lower_1": -10.793237018792777,
+          "upper_1": -10.701250834779618
+        },
+        "0.galaxies.main_1.mass.centre_1": {
+          "median": -3.8950971363956537,
+          "sigma": 0.054945404917898344,
+          "lower_1": -3.9536418140138228,
+          "upper_1": -3.843751004178026
+        },
+        "0.galaxies.main_1.mass.r_cut": {
+          "median": 5.865906634904266,
+          "sigma": 0.18243038261946287,
+          "lower_1": 5.690413725155891,
+          "upper_1": 6.055274490394817
+        },
+        "0.galaxies.main_1.mass.sigma": {
+          "median": 775.3936537405391,
+          "sigma": 9.098122625588587,
+          "lower_1": 765.3531333671806,
+          "upper_1": 783.5493786183578
+        },
+        "sigma_ref": {
+          "median": 320.33366989423877,
+          "sigma": 4.660379662699796,
+          "lower_1": 316.0492516325755,
+          "upper_1": 325.37001095797507
+        },
+        "0.galaxies.host_halo.dark.centre_0": {
+          "median": -32.36822226062076,
+          "sigma": 0.07024048459890508,
+          "lower_1": -32.44204114639409,
+          "upper_1": -32.30156017719628
+        },
+        "0.galaxies.host_halo.dark.centre_1": {
+          "median": 15.905870052693855,
+          "sigma": 0.06551932691451423,
+          "lower_1": 15.844614655706405,
+          "upper_1": 15.975653309535433
+        }
+      },
+      "truth_delta_sigma": {
+        "sigma_ref": 36.54931190639586
+      },
+      "inversion_applies": false,
+      "positions_info_present": false,
+      "completed": true,
+      "resumed": false,
+      "output_path": "/home/jammy/Code/PyAutoLabs-wt/cluster-inference-tiers/autolens_inference/output/autolens/cluster/pandora/modeling/modeling_source_plane/local_jax_cpu_na_fp64/seed_0/modeling[1]/4271c8e293f79920dbf878e3abeb9dca",
+      "use_jax": true,
+      "likelihood_evaluated": {
+        "dataset_type": "cluster",
+        "variant": "source_plane"
+      }
+    }
+  ]
+}

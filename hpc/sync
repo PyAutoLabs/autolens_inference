@@ -38,6 +38,11 @@
 #   hpc/sync jobs                Show queued/running jobs (squeue)
 #   hpc/sync sacct               Show job history and exit codes (sacct)
 #   hpc/sync cancel <job_id>     Cancel a job by ID (logged like submit)
+#   hpc/sync act submit <campaign.yaml> [--stage S] [--indices SPEC] [--dry-run]
+#                                sbatch a campaign's stages (schema in
+#                                hpc/campaign.yaml.example); one actions.log line
+#                                per act, a dry run included. CPU stages on gpu
+#                                partitions are refused before anything runs.
 #
 # Inspect:
 #   hpc/sync tail [gpu|cpu]      Stream the newest live SLURM log (Ctrl+C to stop)
@@ -511,8 +516,8 @@ submit() {
                             && ! "${value%%=*}" =~ ^(PATH|BASH_ENV|ENV|IFS)$ ]] \
                             || submit_fail "--env may not set ${value%%=*}: sbatch or the shell reads it, so it would get round the allow-list" ;;
                     --campaign)
-                        [[ "$value" =~ ^[A-Za-z0-9_.-]+$ ]] \
-                            || submit_fail "campaign name '${value}' may use only letters, digits, _ . -" ;;
+                        [[ "$value" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] \
+                            || submit_fail "campaign name '${value}' may use only letters, digits, _ . - and not start with . or -" ;;
                 esac
                 case "$1" in
                     --env) env_args+=("$value") ;;
@@ -531,6 +536,9 @@ submit() {
     done
 
     [[ -n "$script_name" ]] || submit_fail "which submit script?"
+    # $CAMPAIGN too: the name is a directory under campaign/ on RAL, never . or ..
+    [[ "$campaign" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] \
+        || submit_fail "campaign name '${campaign}' may use only letters, digits, _ . - and not start with . or -"
     [[ "$script_name" =~ ^[A-Za-z0-9_.-]+$ ]] \
         || submit_fail "'${script_name}' is not a submit script name in hpc/batch_${batch_type}/"
 
@@ -589,12 +597,328 @@ cancel() {
         exit 1
     fi
     local campaign="${CAMPAIGN:-adhoc}"
-    [[ "$campaign" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "cancel: bad CAMPAIGN '${campaign}'"; exit 1; }
+    [[ "$campaign" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || { echo "cancel: bad CAMPAIGN '${campaign}'"; exit 1; }
     echo "==> [cancel] scancel ${job_id}  (campaign ${campaign})  @  ${HPC_HOST}"
     echo ""
     local json_args
     json_args="$(json_list "${job_id}")" || { echo "cancel: could not build the action-log line"; exit 1; }
     logged_remote "${campaign}" cancel "${json_args}" "scancel ${job_id}" 0
+}
+
+# ---------------------------------------------------------------------------
+# Campaign actions: `act submit`
+#
+#   hpc/sync act submit <campaign.yaml> [--stage S] [--indices SPEC] [--dry-run]
+#
+# Submits the stages of a small campaign file (schema in hpc/campaign.yaml.example)
+# through the same checked writer as `submit`, so every `act` invocation appends
+# exactly one JSON line {utc, user, campaign, action, args, exit} to
+# campaign/<name>/actions.log under the project on RAL. It is the `act submit` of the
+# euclid pipeline's hpc/sync, cut down: the other euclid actions (resubmit, hold,
+# release, throttle, update-pending, cancel) are not offered here.
+#
+# The campaign file is read on the laptop (python3 + PyYAML) and the whole file is
+# linted before anything else happens. A stage is a GPU stage only when its `gres`
+# asks for at least one GPU (gpu:N or gpu:<type>:N, N >= 1; any other gres is refused).
+# A GPU stage, a `batch_gpu/` script and a partition list naming `gpu` must go
+# together: one without the others is refused, so a CPU stage (no GPU gres, or
+# `gres: none`, `gpu:0`) never reaches `gpu`. A refusal happens before ssh and before
+# the log is touched, so a refused submit leaves no log line: the log records what was asked of the cluster, and a
+# refusal never reaches it. With --dry-run the cluster still checks and appends the
+# log line (args include --dry-run, exit 0) but runs no sbatch; it prints the sbatch
+# commands it would have run instead.
+#
+# A session runs `act submit` only after the human's per-packet `/go` (PyAutoBrain
+# AUTONOMY.md).
+# ---------------------------------------------------------------------------
+
+# The euclid pipeline's other actions, refused here by name.
+# 1 where the repo runs CPU jobs only: then any `gpu` partition is refused, gres or not.
+ACT_CPU_ONLY=0
+
+ACT_ACTIONS_ELSEWHERE="resubmit hold release throttle update-pending cancel"
+
+act_usage() {
+    echo "Usage: $(basename "$0") act submit <campaign.yaml> [--stage S] [--indices SPEC] [--dry-run]"
+    echo ""
+    echo "  --stage S         submit only stage S (default: every stage, in file order)"
+    echo "  --indices SPEC    array indices to run, overriding each stage's array (e.g. 0-3 or 0,5)"
+    echo "  --dry-run         log the action on the cluster, print the sbatch commands, submit nothing"
+    echo ""
+    echo "  The campaign file schema is in hpc/campaign.yaml.example. Every act appends one"
+    echo "  line to campaign/<name>/actions.log on the cluster."
+}
+
+act_fail() {
+    echo "act: $*" >&2
+    echo "" >&2
+    act_usage >&2
+    exit 1
+}
+
+# act_stages <campaign file> <stage or ""> <indices or "">
+#
+# Lints the campaign file and prints the campaign name, then one line per selected
+# stage: stage|batch type|script|partition|cpus|mem|time|array|throttle|gres. Every
+# value is held to an allow-list here, so the caller can pass them to sbatch as they
+# are. A refusal is printed to stderr with exit 1.
+act_stages() {
+    ACT_FILE="$1" ACT_STAGE="$2" ACT_INDICES="$3" ACT_CPU_ONLY_REPO="${ACT_CPU_ONLY}" \
+    python3 - <<'PYEOF'
+import os
+import re
+import sys
+
+
+def fail(message):
+    print(f"act: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+try:
+    import yaml
+except ImportError:
+    fail("PyYAML is not installed for this python3 (pip install pyyaml); act reads the campaign file with it")
+
+path = os.environ["ACT_FILE"]
+cpu_only_repo = os.environ.get("ACT_CPU_ONLY_REPO") == "1"
+try:
+    with open(path) as f:
+        doc = yaml.safe_load(f)
+except OSError as error:
+    fail(f"cannot read {path}: {error.strerror}")
+except yaml.YAMLError as error:
+    fail(f"{path} is not valid YAML: {error}")
+
+if not isinstance(doc, dict):
+    fail(f"{path}: want a mapping with 'campaign' and 'stages'")
+extra = sorted(set(doc) - {"campaign", "stages"})
+if extra:
+    fail(f"{path}: unknown top-level key(s) {extra} (want campaign, stages)")
+
+# Not "." or "..", nor anything else starting with a dot: the campaign name is a
+# directory under campaign/ on RAL.
+NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
+name = doc.get("campaign")
+if not isinstance(name, str) or not NAME.fullmatch(name):
+    fail(
+        f"{path}: 'campaign' must be a name of letters, digits, _ . - "
+        f"that does not start with . or - (got {name!r})"
+    )
+
+stages = doc.get("stages")
+if not isinstance(stages, dict) or not stages:
+    fail(f"{path}: 'stages' must be a non-empty mapping of stage name to stage")
+
+PATTERNS = {
+    "mem": r"[0-9]+([KMGTkmgt][Bb]?)?",
+    "time": r"([0-9]+-)?[0-9]+(:[0-9]+){0,2}",
+    "array": r"[0-9][0-9,-]*",
+    # A GPU request and nothing else: gpu:N or gpu:<type>:N with N >= 1. `none`,
+    # `gpu:0` or `gpu:a100:0` would make a CPU job look like a GPU stage.
+    "gres": r"gpu(:[A-Za-z0-9_]+)?:[1-9][0-9]*",
+}
+RESOURCES = ("cpus", "mem", "time", "array", "throttle", "gres")
+GPU_RULE = (
+    "CPU arrays never go on gpu, ral,gpu or gpu,ral (human rule 2026-09-30, "
+    "PyAutoMind policy/hpc_ral.md); use partition: ral. The small-timing-leg "
+    "exemption is not available through act"
+)
+
+records = []
+for stage, spec in stages.items():
+    stage = str(stage)
+    where = f"{path}: stage '{stage}'"
+    if not NAME.fullmatch(stage):
+        fail(f"{where}: stage names may use only letters, digits, _ . - and not start with . or -")
+    if not isinstance(spec, dict):
+        fail(f"{where}: want a mapping with script, partition, resources")
+    extra = sorted(set(spec) - {"script", "partition", "resources"})
+    if extra:
+        fail(f"{where}: unknown key(s) {extra} (want script, partition, resources)")
+
+    script = spec.get("script")
+    if not isinstance(script, str):
+        fail(f"{where}: needs 'script: batch_cpu/<name>' or 'batch_gpu/<name>'")
+    match = re.fullmatch(r"(?:hpc/)?batch_(cpu|gpu)/([A-Za-z0-9_][A-Za-z0-9_.-]*)", script)
+    if not match:
+        fail(f"{where}: script '{script}' is not a file under hpc/batch_cpu/ or hpc/batch_gpu/")
+    batch, script_name = match.groups()
+
+    partition = spec.get("partition")
+    if not isinstance(partition, str) or not re.fullmatch(r"(ral|gpu)(,(ral|gpu))*", partition):
+        fail(f"{where}: partition must be ral, gpu or a comma list of them (got {partition!r})")
+
+    resources = spec.get("resources") or {}
+    if not isinstance(resources, dict):
+        fail(f"{where}: resources must be a mapping")
+    extra = sorted(set(resources) - set(RESOURCES))
+    if extra:
+        fail(f"{where}: unknown resource(s) {extra} (want {', '.join(RESOURCES)})")
+    values = {}
+    for key in RESOURCES:
+        value = resources.get(key)
+        if value is None:
+            values[key] = ""
+        elif key in ("cpus", "throttle"):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                fail(f"{where}: {key} must be a positive whole number (got {value!r})")
+            values[key] = str(value)
+        else:
+            if key == "time" and not isinstance(value, str):
+                fail(f"{where}: quote the time limit, e.g. time: \"06:00:00\" (YAML read {value!r})")
+            if isinstance(value, bool) or not isinstance(value, (str, int)):
+                fail(f"{where}: {key} {value!r} is not a SLURM value")
+            value = str(value)
+            if not re.fullmatch(PATTERNS[key], value):
+                if key == "gres":
+                    fail(f"{where}: refusing gres '{value}' (want gpu:N or gpu:<type>:N with N >= 1)")
+                fail(f"{where}: refusing {key} '{value}'")
+            values[key] = value
+
+    # The partition rule, for every stage in the file, before anything is selected. A
+    # GPU stage (a valid GPU gres), a batch_gpu/ script and a partition naming gpu go
+    # together: any one without the other two is refused.
+    gpu_stage = bool(values["gres"])  # only a valid gpu:N / gpu:<type>:N gets this far
+    on_gpu = "gpu" in partition.split(",")
+    if on_gpu:
+        if cpu_only_repo:
+            fail(
+                f"{where}: partition '{partition}' names gpu, and this repo runs CPU jobs "
+                f"only on --partition=ral (AGENTS.md); {GPU_RULE}"
+            )
+        if not gpu_stage:
+            fail(f"{where}: a CPU stage (no GPU gres) on partition '{partition}' is refused: {GPU_RULE}")
+        if batch != "gpu":
+            fail(
+                f"{where}: partition '{partition}' names gpu, so the script must be under "
+                f"batch_gpu/, not batch_{batch}/: {GPU_RULE}"
+            )
+    if batch == "gpu" and not gpu_stage:
+        fail(f"{where}: a batch_gpu/ script needs a GPU gres (gpu:N or gpu:<type>:N with N >= 1)")
+    if gpu_stage and batch != "gpu":
+        fail(f"{where}: gres '{values['gres']}' makes this a GPU stage; its script must be under batch_gpu/")
+    if gpu_stage and not on_gpu:
+        fail(f"{where}: a GPU stage (gres '{values['gres']}') must name the gpu partition (got '{partition}')")
+
+    records.append([stage, batch, script_name, partition] + [values[k] for k in RESOURCES])
+
+selected = os.environ.get("ACT_STAGE", "")
+if selected:
+    if selected not in [r[0] for r in records]:
+        fail(f"{path}: no stage '{selected}' (stages: {', '.join(r[0] for r in records)})")
+    records = [r for r in records if r[0] == selected]
+
+indices = os.environ.get("ACT_INDICES", "")
+if indices:
+    if not re.fullmatch(PATTERNS["array"], indices):
+        fail(f"refusing --indices '{indices}' (want e.g. 0-3 or 0,5)")
+    for record in records:
+        record[4 + RESOURCES.index("array")] = indices
+
+for record in records:
+    if record[4 + RESOURCES.index("throttle")] and not record[4 + RESOURCES.index("array")]:
+        fail(f"{path}: stage '{record[0]}' sets throttle without an array")
+
+print(name)
+for record in records:
+    print("|".join(record))
+PYEOF
+}
+
+act() {
+    local action="${1:-}"
+    [[ -n "${action}" ]] || act_fail "which action? (only 'submit' here)"
+    if [[ " ${ACT_ACTIONS_ELSEWHERE} " == *" ${action} "* ]]; then
+        echo "act: '${action}' is not supported here: this repo's act offers only 'submit'." >&2
+        echo "     (The euclid pipeline's hpc/sync has ${ACT_ACTIONS_ELSEWHERE}.)" >&2
+        exit 1
+    fi
+    [[ "${action}" == "submit" ]] || act_fail "unknown action '${action}' (only 'submit' here)"
+    shift
+
+    local file="${1:-}"
+    # A .yaml / .yml, or the shipped hpc/campaign.yaml.example itself.
+    [[ -n "${file}" && ( "${file}" == *.y*ml || "${file}" == *.y*ml.example ) ]] \
+        || act_fail "submit needs a campaign .yaml first"
+    shift
+
+    # Every argument is one plain word: the log line and the remote shell see exactly
+    # what was asked for.
+    local arg
+    for arg in "${file}" "$@"; do
+        [[ "${arg}" =~ ^[A-Za-z0-9_=:.,/+@%-]+$ ]] || act_fail "argument '${arg}' has characters act does not pass on"
+    done
+
+    # Only these flags, spelled out in full: no abbreviations, nothing else.
+    local stage="" indices="" dryrun=0 seen_stage=0 seen_indices=0
+    local -a log_args=()
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --stage|--indices)
+                [[ $# -ge 2 && "$2" != -* ]] || act_fail "$1 needs a value"
+                set -- "$1=$2" "${@:3}"
+                continue ;;
+            --stage=?*)
+                (( ! seen_stage )) || act_fail "one --stage per act submit"
+                seen_stage=1; stage="${1#*=}"; log_args+=("$1") ;;
+            --indices=?*)
+                (( ! seen_indices )) || act_fail "one --indices per act submit"
+                seen_indices=1; indices="${1#*=}"; log_args+=("$1") ;;
+            --dry-run)
+                dryrun=1; log_args+=("$1") ;;
+            *)
+                act_fail "submit takes only --stage S, --indices SPEC and --dry-run (got '$1')" ;;
+        esac
+        shift
+    done
+
+    local local_file="${file}"
+    [[ -f "${local_file}" ]] || local_file="${PROJECT_ROOT}/${file}"
+    [[ -f "${local_file}" ]] || act_fail "no campaign file ${file} (relative to here or to the project root)"
+
+    # Lint first: a refused campaign stops here, before ssh, so it leaves no log line.
+    local records
+    records="$(act_stages "${local_file}" "${stage}" "${indices}")" || exit 1
+
+    local name
+    name="$(head -n 1 <<<"${records}")"
+
+    local command="" step sbatch_cmd a
+    local st batch script part cpus mem time array throttle gres
+    local note=""
+    if (( dryrun )); then note="   (dry run: logged, nothing submitted)"; fi
+    echo "==> [act submit] campaign ${name}  @  ${HPC_HOST}${note}"
+    echo ""
+    while IFS='|' read -r st batch script part cpus mem time array throttle gres; do
+        local -a argv=("--partition=${part}")
+        if [[ -n "${cpus}" ]]; then argv+=("--cpus-per-task=${cpus}"); fi
+        if [[ -n "${mem}" ]]; then argv+=("--mem=${mem}"); fi
+        if [[ -n "${time}" ]]; then argv+=("--time=${time}"); fi
+        if [[ -n "${array}" ]]; then argv+=("--array=${array}${throttle:+%${throttle}}"); fi
+        if [[ -n "${gres}" ]]; then argv+=("--gres=${gres}"); fi
+        sbatch_cmd="sbatch"
+        for a in "${argv[@]}" "${script}"; do
+            sbatch_cmd+=" $(printf '%q' "${a}")"
+        done
+        # sbatch runs from hpc/batch_<type>/, as `submit` does: the submit scripts'
+        # `#SBATCH -o/-e` paths are relative to it.
+        step="cd hpc/batch_${batch} && ${sbatch_cmd}"
+        echo "    stage ${st}: ${step}"
+        if (( dryrun )); then
+            step="echo $(printf '%q' "dry run, not submitted: stage ${st}: ${step}")"
+        else
+            step="( ${step} )"
+        fi
+        command+="${command:+ && }${step}"
+    done < <(tail -n +2 <<<"${records}")
+    echo ""
+
+    local json_args
+    json_args="$(json_list "${log_args[@]}")" \
+        || act_fail "could not build the action-log line (is python3 on PATH?)"
+
+    logged_remote "${name}" submit "${json_args}" "${command}" 0
 }
 
 # ---------------------------------------------------------------------------
@@ -696,6 +1020,9 @@ print_help() {
     echo "  jobs                         Show queued/running jobs"
     echo "  sacct                        Show job history and exit codes"
     echo "  cancel <job_id>              Cancel a job (logged)"
+    echo "  act submit <campaign.yaml> [--stage S] [--indices SPEC] [--dry-run]"
+    echo "                               sbatch a campaign's stages (hpc/campaign.yaml.example),"
+    echo "                               logged in campaign/<name>/actions.log on RAL"
     echo ""
     echo "Inspect:"
     echo "  tail [gpu|cpu]               Stream the newest live SLURM log (default: gpu)"
@@ -725,6 +1052,7 @@ case "$cmd" in
     submit)   shift; submit "$@" ;;
     jobs)     jobs_cmd ;;
     sacct)    sacct_cmd ;;
+    act)      shift; act "$@" ;;
     cancel)   cancel "${2:-}" ;;
     tail)     tail_logs "${2:-gpu}" ;;
     du)       du_cmd ;;
