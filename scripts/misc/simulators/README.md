@@ -11,7 +11,7 @@ name is the `dataset_type` that `_inference_cli.auto_simulate_if_missing` invoke
 | [`point_source.py`](./point_source.py) | Point-source datasets: lens + source tracer, eager and JIT `solver.solve`, `tracer.time_delays_from`. |
 | [`group.py`](./group.py) | Group-scale imaging at `euclid` (250×250 @ 0.1″/px): one main lens + two dPIE extra galaxies + SersicCore source, over-sampled on every galaxy centre. Writes `extra_galaxies_centres.json` and `simulation.json` beside the FITS. |
 | [`multi_galaxy.py`](./multi_galaxy.py) | Two co-dominant lenses + external shear + a light-only extra galaxy at `hst` (200×200 @ 0.05″/px). |
-| [`cluster.py`](./cluster.py) | Cluster-scale `simple`: 2 main dPIE lenses + 10 scaling dPIE members + NFW host halo, two sources (z = 1, 2); per-source JIT `solver.solve`, 1000×1000 `via_tracer_from`. Writes FITS, per-source point datasets and `scaling_galaxies.csv`. The heaviest (minutes). |
+| [`cluster.py`](./cluster.py) | Cluster-scale `simple`: the reviewed gallery fixture profiling fits ([`simple_cluster/`](./simple_cluster/__init__.py): 2 main dPIE galaxies + 10 scaling dPIE members + NFW host; seven positions, z = 1 and 2), copied byte-for-byte, with the per-source JIT `solver.solve` and 1000×1000 `via_tracer_from` still timed. The heaviest (about a minute). `pandora` copies the observed Abell 2744 fixture ([`pandora_cluster/`](./pandora_cluster/__init__.py): 24 positions in seven families, `mass.csv`, 188 members) and times nothing. |
 | [`weak.py`](./weak.py) | Weak-lensing shear catalogue `simple`: 1500 sources around an elliptical isothermal cluster lens. Also holds the weak model (`standard_model`, `truth_vector`). Writes no timing summary (milliseconds). |
 
 Each is dual-purpose: it **writes the dataset** under `dataset/<class>/<instrument>/`, and
@@ -42,6 +42,7 @@ python scripts/misc/simulators/point_source.py --instrument simple
 python scripts/misc/simulators/group.py --instrument euclid
 python scripts/misc/simulators/multi_galaxy.py --instrument hst
 python scripts/misc/simulators/cluster.py --instrument simple
+python scripts/misc/simulators/cluster.py --instrument pandora
 python scripts/misc/simulators/weak.py --instrument simple
 ```
 

@@ -184,10 +184,18 @@ an rsync target.
   hpc/sync.conf` first; `sync.conf` is gitignored). `output/` and `results/` map 1:1 onto
   the local checkout, and RAL's `hpc/batch_{gpu,cpu}/{output,error}` land under
   `logs/{output,error}`.
-- **Results are committed locally**, from this checkout, by a human reading them — never
-  by a job on RAL.
+- **Results are committed locally**, from this checkout, by a human reading them.
+  A worker may commit results on a branch and open a PR; the human's merge of that PR at
+  `/prm` counts as the human reading and committing them. A job on RAL never commits
+  results.
 - **Partitions:** the A100s are on `--partition=gpu`. The CPU partition is `ral`. There is
   **no `cpu` partition on RAL**; a submit that asks for one is rejected.
+- **Campaign submits go through `hpc/sync act submit <campaign.yaml> [--stage S]
+  [--indices SPEC] [--dry-run]`** (schema in `hpc/campaign.yaml.example`). Every `act`,
+  a dry run included, appends one line to `campaign/<name>/actions.log` on RAL, and a CPU
+  stage (no `gres`) on `gpu`, `ral,gpu` or `gpu,ral` is refused before anything runs or
+  is logged. A session runs it only after the human's per-packet `/go` (PyAutoBrain
+  `AUTONOMY.md`).
 - The PyAuto* libraries resolve from the shared checkouts on `PYTHONPATH`
   (`source activate.sh`) and are updated with `HPCPullPyAuto` — never pip-installed.
 

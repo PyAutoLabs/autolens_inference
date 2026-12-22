@@ -67,12 +67,18 @@ seventh column. The ledger is [`wiki/project/state.md`](wiki/project/state.md).
 |---|---|---|---|---|---|---|---|---|---|
 | `cluster/image_plane/simple/modeling_image_plane/seed0` | `modeling_image_plane` | linear | modeling[1] | `hpc_a100_jax_gpu_na_fp64` | 0 | 318.2 s | 20,550 | -3.05 | 2026.8.17.1 |
 | `cluster/image_plane/simple/modeling_image_plane/seed0` | `modeling_image_plane` | linear | modeling[1] | `hpc_ral_jax_cpu_na_fp64` | 0 | 597.7 s | 20,550 | -3.05 | 2026.8.17.1 |
+| `cluster/image_plane/simple/modeling_image_plane/seed0` | `modeling_image_plane` | linear | modeling[1] | `local_jax_cpu_na_fp64` | 0 | 302.7 s | 12,250 | -12.38 | 2026.8.17.1 |
 | `cluster/image_plane/simple/modeling_image_plane/seed1` | `modeling_image_plane` | linear | modeling[1] | `hpc_a100_jax_gpu_na_fp64` | 1 | 334.9 s | 21,900 | -2.84 | 2026.8.17.1 |
 | `cluster/image_plane/simple/modeling_image_plane/seed1` | `modeling_image_plane` | linear | modeling[1] | `hpc_ral_jax_cpu_na_fp64` | 1 | 330.2 s | 21,900 | -2.84 | 2026.8.17.1 |
+| `cluster/image_plane/simple/modeling_image_plane/seed1` | `modeling_image_plane` | linear | modeling[1] | `local_jax_cpu_na_fp64` | 1 | 306.8 s | 12,050 | -12.37 | 2026.8.17.1 |
+| `cluster/source_plane/pandora/modeling_source_plane/seed0` | `modeling_source_plane` | linear | modeling[1] | `local_jax_cpu_na_fp64` | 0 | 214.1 s | 10,700 | -1,126.18 | 2026.8.17.1 |
+| `cluster/source_plane/pandora/modeling_source_plane/seed1` | `modeling_source_plane` | linear | modeling[1] | `local_jax_cpu_na_fp64` | 1 | 451.9 s | 14,100 | -1,104.33 | 2026.8.17.1 |
 | `cluster/source_plane/simple/modeling_source_plane/seed0` | `modeling_source_plane` | linear | modeling[1] | `hpc_a100_jax_gpu_na_fp64` | 0 | 140.2 s | 20,700 | 5.73 | 2026.8.17.1 |
 | `cluster/source_plane/simple/modeling_source_plane/seed0` | `modeling_source_plane` | linear | modeling[1] | `hpc_ral_jax_cpu_na_fp64` | 0 | 119.2 s | 20,700 | 5.73 | 2026.8.17.1 |
+| `cluster/source_plane/simple/modeling_source_plane/seed0` | `modeling_source_plane` | linear | modeling[1] | `local_jax_cpu_na_fp64` | 0 | 122.1 s | 12,250 | -8.96 | 2026.8.17.1 |
 | `cluster/source_plane/simple/modeling_source_plane/seed1` | `modeling_source_plane` | linear | modeling[1] | `hpc_a100_jax_gpu_na_fp64` | 1 | 165.3 s | 24,300 | 5.62 | 2026.8.17.1 |
 | `cluster/source_plane/simple/modeling_source_plane/seed1` | `modeling_source_plane` | linear | modeling[1] | `hpc_ral_jax_cpu_na_fp64` | 1 | 145.6 s | 23,850 | 5.87 | 2026.8.17.1 |
+| `cluster/source_plane/simple/modeling_source_plane/seed1` | `modeling_source_plane` | linear | modeling[1] | `local_jax_cpu_na_fp64` | 1 | 110.7 s | 12,150 | -8.97 | 2026.8.17.1 |
 | `group/delaunay/euclid/slam_delaunay/seed0` | `slam_delaunay` | linear | source_lp[1] | `hpc_a100_jax_gpu_dense_fp64` | 0 | 318.4 s | 36,500 | 32,540.96 | 2026.8.17.1 |
 | `group/delaunay/euclid/slam_delaunay/seed0` | `slam_delaunay` | linear | source_lp[1] | `hpc_ral_numba_cpu_sparse_fp64` | 0 | 1.21 h | 37,000 | 32,540.93 | 2026.8.17.1 |
 | `group/delaunay/euclid/slam_delaunay/seed0` | `slam_delaunay` | linear | source_pix[1] | `hpc_a100_jax_gpu_dense_fp64` | 0 | 1979.1 s | 43,140 | 32,120.97 | 2026.8.17.1 |
@@ -1431,12 +1437,18 @@ _Only one config has run for this target and seed — a parity view needs at lea
 |---|---|---|---|---|
 | `cluster/image_plane/simple/modeling_image_plane/seed0` | 0 | `hpc_a100_jax_gpu_na_fp64` | 318.2 s | all stages fitted |
 | `cluster/image_plane/simple/modeling_image_plane/seed0` | 0 | `hpc_ral_jax_cpu_na_fp64` | 597.7 s | all stages fitted |
+| `cluster/image_plane/simple/modeling_image_plane/seed0` | 0 | `local_jax_cpu_na_fp64` | 302.7 s | all stages fitted |
 | `cluster/image_plane/simple/modeling_image_plane/seed1` | 1 | `hpc_a100_jax_gpu_na_fp64` | 334.9 s | all stages fitted |
 | `cluster/image_plane/simple/modeling_image_plane/seed1` | 1 | `hpc_ral_jax_cpu_na_fp64` | 330.2 s | all stages fitted |
+| `cluster/image_plane/simple/modeling_image_plane/seed1` | 1 | `local_jax_cpu_na_fp64` | 306.8 s | all stages fitted |
+| `cluster/source_plane/pandora/modeling_source_plane/seed0` | 0 | `local_jax_cpu_na_fp64` | 214.1 s | all stages fitted |
+| `cluster/source_plane/pandora/modeling_source_plane/seed1` | 1 | `local_jax_cpu_na_fp64` | 451.9 s | all stages fitted |
 | `cluster/source_plane/simple/modeling_source_plane/seed0` | 0 | `hpc_a100_jax_gpu_na_fp64` | 140.2 s | all stages fitted |
 | `cluster/source_plane/simple/modeling_source_plane/seed0` | 0 | `hpc_ral_jax_cpu_na_fp64` | 119.2 s | all stages fitted |
+| `cluster/source_plane/simple/modeling_source_plane/seed0` | 0 | `local_jax_cpu_na_fp64` | 122.1 s | all stages fitted |
 | `cluster/source_plane/simple/modeling_source_plane/seed1` | 1 | `hpc_a100_jax_gpu_na_fp64` | 165.3 s | all stages fitted |
 | `cluster/source_plane/simple/modeling_source_plane/seed1` | 1 | `hpc_ral_jax_cpu_na_fp64` | 145.6 s | all stages fitted |
+| `cluster/source_plane/simple/modeling_source_plane/seed1` | 1 | `local_jax_cpu_na_fp64` | 110.7 s | all stages fitted |
 | `group/delaunay/euclid/slam_delaunay/seed0` | 0 | `hpc_a100_jax_gpu_dense_fp64` | 1.88 h | all stages fitted |
 | `group/delaunay/euclid/slam_delaunay/seed0` | 0 | `hpc_ral_numba_cpu_sparse_fp64` | 12.69 h | all stages fitted |
 | `group/delaunay/euclid/slam_delaunay/seed1` | 1 | `hpc_a100_jax_gpu_dense_fp64` | 1.73 h | all stages fitted |

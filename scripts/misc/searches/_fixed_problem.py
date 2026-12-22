@@ -954,8 +954,8 @@ PROBLEMS = {
             100,
             50,
             "modeling[1] of the cluster/source_plane family (slam._cluster.cluster_model: 2 "
-            "dPIEMassB0Sph main lenses, 10 scaling members, NFW host; FitPositionsSourceSolved). "
-            "13 free parameters.",
+            "dPIEMassSph main galaxies, 10 members on one sigma_ref, NFW host; "
+            "FitPositionsSourceSolved). 11 free parameters.",
         ),
         Problem(
             "cluster",
@@ -970,7 +970,7 @@ PROBLEMS = {
             100,
             50,
             "modeling[1] of the cluster/image_plane family (slam._cluster.cluster_model; "
-            "FitPositionsImagePairRepeatSolved). 13 free parameters.",
+            "FitPositionsImagePairRepeatSolved, CertifiedPointSolver). 11 free parameters.",
         ),
         Problem(
             "weak",
