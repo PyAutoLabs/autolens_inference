@@ -52,7 +52,10 @@ def test_the_four_legs():
         ("nss", 500, "hpc_a100_jax_gpu_dense_fp64"),
         ("nautilus", 500, "hpc_ral_numba_cpu_dense_fp64"),
     }
-    assert set(mgh.LEGS) == set(BASE_LEGS) | {leg.name for leg in mgh.NSS_SCAN_LEGS}
+    assert set(mgh.VARIANT_LEGS["mge"]) == set(BASE_LEGS) | {leg.name for leg in mgh.NSS_SCAN_LEGS}
+    # The pixelized variants' log Z reference legs (autolens_profiling#544) are the only others.
+    reference = {leg.name for leg in mgh.PIXELIZED_REFERENCE_LEGS.values()}
+    assert set(mgh.LEGS) == set(mgh.VARIANT_LEGS["mge"]) | reference
 
 
 def test_sampler_settings_are_the_n15_runs():
@@ -81,14 +84,18 @@ def test_numba_workers_are_pinned_to_one_thread(monkeypatch):
     assert env["PYAUTO_DISABLE_JAX"] == "1"
 
 
-@pytest.mark.parametrize("name", sorted(mgh.LEGS))
+@pytest.mark.parametrize("name", sorted(mgh.VARIANT_LEGS["mge"]))
 def test_every_leg_has_its_own_row(name):
     leg = mgh.LEGS[name]
     path = mgh.results_path(ROOT, leg, leg.config_name, 1)
     rel = path.relative_to(ROOT).as_posix()
     assert rel.startswith("results/multi_galaxy_hard/mge/hst/samplers/default/")
     assert rel.endswith("/seed_1/search.json")
-    others = {mgh.results_path(ROOT, o, o.config_name, 1) for n, o in mgh.LEGS.items() if n != name}
+    others = {
+        mgh.results_path(ROOT, mgh.LEGS[n], mgh.LEGS[n].config_name, 1)
+        for n in mgh.VARIANT_LEGS["mge"]
+        if n != name
+    }
     assert path not in others
 
 
@@ -199,7 +206,11 @@ def test_the_per_leg_settings_test_fails_if_the_leg_were_ignored(monkeypatch):
 
 
 def test_scan_folders_are_unique_and_never_collide_with_a_base_leg():
-    folders = [leg.directory for leg in mgh.LEGS.values() if leg.sampler == "nss"]
+    folders = [
+        mgh.LEGS[name].directory
+        for name in mgh.VARIANT_LEGS["mge"]
+        if mgh.LEGS[name].sampler == "nss"
+    ]
     assert len(folders) == len(set(folders)) == 8
 
 
@@ -348,7 +359,7 @@ def _row(leg_name="a100_nss_live500"):
 
 
 def test_a_row_binds_to_the_setup_and_its_dataset_family(tmp_path):
-    for name in mgh.LEGS:
+    for name in mgh.VARIANT_LEGS["mge"]:
         leg = mgh.LEGS[name]
         path = mgh.results_path(tmp_path, leg, leg.config_name, 1)
         put(tmp_path, _row(name), path.relative_to(tmp_path / "results").as_posix())
@@ -356,7 +367,7 @@ def test_a_row_binds_to_the_setup_and_its_dataset_family(tmp_path):
     setups = {s["id"]: s for s in doc["setups"]}
     assert setups[SETUP]["dataset_family"] == "multi_galaxy_hard"
     assert setups[SETUP]["instrument"] == "hst"
-    assert len(doc["records"]) == len(mgh.LEGS) == 11
+    assert len(doc["records"]) == len(mgh.VARIANT_LEGS["mge"]) == 11
     folders = {record["id"].split("/")[6] for record in doc["records"]}
     assert folders >= {leg.directory for leg in mgh.NSS_SCAN_LEGS}
     for record in doc["records"]:
@@ -640,6 +651,24 @@ def test_resume_still_refuses_an_existing_row_and_needs_an_output_dir(tmp_path, 
     row.write_text("{}")
     with pytest.raises(SystemExit, match="never overwrites a row"):
         mgh.refuse_existing(row, output_dir, resume=True)
+
+
+def test_resume_replaces_only_the_failed_row_of_its_killed_segment(tmp_path, monkeypatch):
+    """SIGTERM at the time limit writes a failed row; it must not block --resume (RAL jobs
+    421139 / 421140), while a completed or already resumed row still does."""
+    monkeypatch.setattr(mgh, "ROOT", tmp_path)
+    row, output_dir = _leg_paths(tmp_path)
+    output_dir.mkdir(parents=True)
+    row.parent.mkdir(parents=True)
+    killed = {"completed": False, "status": "failed: SystemExit: 143"}
+    row.write_text(json.dumps(killed))
+    mgh.refuse_existing(row, output_dir, resume=True)
+    with pytest.raises(SystemExit):
+        mgh.refuse_existing(row, output_dir, resume=False)
+    for kept in ({"completed": True, "status": "complete"}, killed | {"resumed": True}):
+        row.write_text(json.dumps(kept))
+        with pytest.raises(SystemExit, match="never overwrites a row"):
+            mgh.refuse_existing(row, output_dir, resume=True)
 
 
 def test_resume_is_for_timed_nss_legs_only():

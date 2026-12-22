@@ -1,0 +1,112 @@
+#!/bin/bash -l
+#
+# multi_galaxy_hard pixelized sampler setups (autolens_profiling#544, phase 2), Nautilus on one
+# A100 per task: the N = 40 MGE Nautilus legs (submit_multi_galaxy_hard_mge_nautilus_jax_gpu_dense:
+# number_of_cores 1, seed 1, 8 CPUs) on the Delaunay (N = 35) and rectangular (N = 37) models.
+# Kept as confirming evidence only: Nautilus does not scale to high N (human ruling 2026-12-07;
+# at N = 40 n_live 150 found a wrong mode and n_live 500 was killed at 16 h), so these legs are
+# not tuned. One change, for A100 memory: n_batch 20, not 100 (a JAX Nautilus fit vmaps each
+# whole batch, and n_batch 100 asked for 59 GB on the rectangular likelihood; 20 is the repo's
+# pixelized Nautilus setting and near the profiled vmap of 16, ~18 GB).
+#
+#   task  variant      leg
+#   0     delaunay     a100_nautilus_live150
+#   1     rectangular  a100_nautilus_live150
+#   2     delaunay     a100_nautilus_live500
+#   3     rectangular  a100_nautilus_live500
+#
+# Throttled %1: with the af.NSS array (%2) this task holds at most 3 A100s. Submitted after the
+# gradient probe (--dependency=afterany:<probe job>), so the probe and both arrays never hold
+# more than 3 between them.
+#
+# Branch code runs from a worktree (AP_ROOT, below), libraries from the 2026.12.1.1 pin the
+# profiling cells ran on (autolens_profiling 420326 / 420328). Submit from hpc/batch_gpu/:
+#
+#   sbatch --no-requeue --dependency=afterany:<probe> --export=ALL,AP_ROOT=<worktree> submit_multi_galaxy_hard_pixelized_nautilus_jax_gpu_dense
+#
+# --no-requeue: timing legs; a requeued or resumed Nautilus clock reads 3-4x high, so a killed
+# task is rerun fresh, never resumed (the leaf refuses an existing row or output folder).
+#
+# Basis (prose; no estimate below is offered as a wall, see the rows). Per evaluation: the
+# wall model's FLOOR_S 14 ms plus the profiled A100 vmap-16 per-call (autolens_profiling #548:
+# 29.6 ms Delaunay, 22.7 ms rectangular; n_batch 20 vmaps a batch of 20) = 44 / 37 ms. Evaluations: n_live 150, the N = 40 A100
+# run's 294k (job 419780_0); n_live 500, the wall model's law 4.30 * 500 * d^1.637 * 1.06 = 768k
+# (d = 35) / 841k (d = 37). So n_live 150 ~3.6 h / ~3.0 h and n_live 500 ~9.4 h / ~8.6 h.
+# --time 16 h (the N = 40 cap) is 1.7-1.9x the n_live 500 estimate, below the 3x floor an
+# unmeasured wall carries, and N = 40 n_live 500 ran out of its 16 h: the rows therefore offer no
+# wall (probe-first). Tasks 0 and 1 are the probes: read their rows (wall_s, likelihood_evals)
+# before trusting tasks 2 and 3.
+#
+# WALL-BASIS: one row per cell this submit runs. See ../../scripts/misc/wall/README.md.
+#   cell: multi_galaxy_hard/delaunay/samplers/nautilus  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes
+#   cell: multi_galaxy_hard/rectangular/samplers/nautilus  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes
+#
+#SBATCH -J mghpix_nautilus_jax_gpu_dense
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64gb
+#SBATCH --time=16:00:00
+#SBATCH --array=0-3%1
+#SBATCH -o output/output.%A_%a.out
+#SBATCH -e error/error.%A_%a.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=james.w.nightingale@durham.ac.uk
+
+export AP_ROOT=${AP_ROOT:-/mnt/ral/jnightin/inference/autolens_inference}
+
+# The release pin: exported BEFORE activate.sh, which reads PYAUTO_LIB_BASE.
+export PYAUTO_LIB_BASE=/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1
+export PYAUTO_RELEASE_PIN=2026.12.1.1
+source $AP_ROOT/activate.sh
+
+for repo in PyAutoNerves PyAutoFit PyAutoArray PyAutoGalaxy PyAutoLens; do
+    tag=$(git -C "$PYAUTO_LIB_BASE/$repo" describe --tags --exact-match HEAD 2>/dev/null || echo none)
+    if [ "$tag" != "$PYAUTO_RELEASE_PIN" ]; then
+        echo "ERROR: $PYAUTO_LIB_BASE/$repo is at $tag, not $PYAUTO_RELEASE_PIN. Refusing to run." >&2
+        exit 5
+    fi
+done
+
+# JAX_PLATFORMS and JAX_ENABLE_X64 are exported EXPLICITLY, never inherited: without the
+# first, this job can silently fall back to CPU and report a "GPU" wall clock that is
+# nothing of the kind; without the second, an fp64 config runs in fp32.
+export JAX_PLATFORM_NAME=cuda
+export JAX_PLATFORMS=cuda,cpu
+export XLA_PYTHON_CLIENT_PREALLOCATE=false
+export JAX_ENABLE_X64=True
+
+# NPROC throttles JAX's CPU thread pool. Unset, this job takes the whole node.
+export NPROC=$SLURM_CPUS_PER_TASK
+
+# Proof of what the job actually got.
+nvidia-smi
+
+VARIANTS=(delaunay rectangular delaunay rectangular)
+LEGS=(a100_nautilus_live150 a100_nautilus_live150 a100_nautilus_live500 a100_nautilus_live500)
+I=${SLURM_ARRAY_TASK_ID:?this is an array submit: sbatch it, do not run it directly}
+VARIANT=${VARIANTS[$I]}
+LEG=${LEGS[$I]}
+
+echo "=========================================="
+date
+hostname
+echo "Cell:       multi_galaxy_hard/$VARIANT/samplers/nautilus"
+echo "Task:       $I"
+echo "Leg:        $LEG"
+echo "Config:     hpc_a100_jax_gpu_dense_fp64"
+echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
+echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
+
+cd $AP_ROOT
+
+case $VARIANT in
+    delaunay) python3 scripts/multi_galaxy_hard/delaunay/samplers/nautilus.py --leg $LEG ;;
+    rectangular) python3 scripts/multi_galaxy_hard/rectangular/samplers/nautilus.py --leg $LEG ;;
+esac
+
+echo "Finished."
+date

@@ -13,16 +13,16 @@
     },
     "observed": {
       "archived_records": 142,
-      "execution_complete": 941,
-      "execution_failed": 8,
+      "execution_complete": 942,
+      "execution_failed": 15,
       "execution_stopped_early": 7,
-      "records": 956,
-      "runs": 314
+      "records": 964,
+      "runs": 322
     }
   },
   "evidence_updated_at": null,
   "evidence_updated_at_reason": "Legacy result rows do not record measurement timestamps",
-  "generated_at": "2026-12-22T10:30:29Z",
+  "generated_at": "2026-12-22T10:39:25Z",
   "generation_basis": "Source commit timestamp; not a measurement or check-in time",
   "limitations": [
     "No scientific acceptance or convergence inferred from process completion; acceptance is accepted only where a declared human ruling of record names the run and its fit-quality criterion holds (scientific.reason)",
@@ -30,7 +30,7 @@
     "No evidence from the retired inference programme is imported",
     "Archived rows belong to this project's September 2026 runs and are historical, not current baselines"
   ],
-  "producer_revision": "acf05452967b0b7bd57801617cad0555244997f5",
+  "producer_revision": "40fd3af77bb5134991b8d47da54524e7dac1829f",
   "project": "autolens_inference",
   "records": [
     {
@@ -150880,6 +150880,748 @@
       "archived": false,
       "backend": "jax_gpu",
       "comparison": {
+        "declared_target": "hst/multi_galaxy_hard_delaunay/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "hpc_a100_jax_gpu_dense_fp64",
+        "cores": 1,
+        "free_parameters": 35,
+        "inversion": "dense",
+        "n_batch": 20,
+        "n_live": 150,
+        "release_pin": "2026.12.1.1",
+        "test_mode": false,
+        "use_jax": true,
+        "variant": "delaunay"
+      },
+      "dataset": {
+        "class": "multi_galaxy_hard",
+        "id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+        "instrument": "hst"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+        "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+        "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+        "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+        "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+      },
+      "diagnostics": {
+        "status": "available",
+        "values": {
+          "likelihood_evals": 453480,
+          "log_evidence": 22620.275470066885,
+          "log_evidence_err_note": "Not reported by the sampler",
+          "log_likelihood_at_truth": 23996.497556165836,
+          "max_likelihood_parameters": {
+            "fields.shear.gamma_1": 0.21680590298801944,
+            "fields.shear.gamma_2": -0.2896897603205595,
+            "galaxies.lens_0.bulge.profile_list.0.centre_0": 0.5998590139338671,
+            "galaxies.lens_0.bulge.profile_list.0.centre_1": 0.4000284934065482,
+            "galaxies.lens_0.bulge.profile_list.0.ell_comps_0": 0.111321243438263,
+            "galaxies.lens_0.bulge.profile_list.0.ell_comps_1": 0.0008704531189194296,
+            "galaxies.lens_0.mass.centre_0": 1.1189964832705233,
+            "galaxies.lens_0.mass.centre_1": 0.6332570490490532,
+            "galaxies.lens_0.mass.einstein_radius": 7.801145373021429,
+            "galaxies.lens_0.mass.ell_comps_0": -0.008680817928815497,
+            "galaxies.lens_0.mass.ell_comps_1": 0.8147876242595424,
+            "galaxies.lens_0.mass.slope": 1.5023467846108058,
+            "galaxies.lens_1.bulge.profile_list.0.centre_0": -0.6982796130705919,
+            "galaxies.lens_1.bulge.profile_list.0.centre_1": -0.30037109705970844,
+            "galaxies.lens_1.bulge.profile_list.0.ell_comps_0": -0.15304200675160168,
+            "galaxies.lens_1.bulge.profile_list.0.ell_comps_1": -0.08545362359735026,
+            "galaxies.lens_1.mass.centre_0": -1.0407907168687929,
+            "galaxies.lens_1.mass.centre_1": -0.43639110318090046,
+            "galaxies.lens_1.mass.einstein_radius": 3.1300129420480194,
+            "galaxies.lens_1.mass.ell_comps_0": -0.21181786851184795,
+            "galaxies.lens_1.mass.ell_comps_1": -0.197427750282909,
+            "galaxies.lens_1.mass.slope": 1.5009267377862834,
+            "galaxies.lens_2.bulge.profile_list.0.centre_0": 0.19864646390521015,
+            "galaxies.lens_2.bulge.profile_list.0.centre_1": -1.0956250910045384,
+            "galaxies.lens_2.bulge.profile_list.0.ell_comps_0": 0.01906899109579363,
+            "galaxies.lens_2.bulge.profile_list.0.ell_comps_1": 0.09176585034781118,
+            "galaxies.lens_2.mass.centre_0": -0.07603509886492049,
+            "galaxies.lens_2.mass.centre_1": -1.347084644480533,
+            "galaxies.lens_2.mass.einstein_radius": 5.660029690960529,
+            "galaxies.lens_2.mass.ell_comps_0": -0.4915844675691373,
+            "galaxies.lens_2.mass.ell_comps_1": -0.7450272022649255,
+            "galaxies.lens_2.mass.slope": 1.5104017939016654,
+            "galaxies.source.pixelization.regularization.inner_coefficient": 0.3551077229347864,
+            "galaxies.source.pixelization.regularization.outer_coefficient": 35.572845969447805,
+            "galaxies.source.pixelization.regularization.signal_scale": 0.09425328889683811
+          },
+          "max_log_likelihood": 22803.636309142537,
+          "posterior": {
+            "galaxies.lens_0.bulge.profile_list.0.centre_0": {
+              "lower_1": 0.5997984302430203,
+              "median": 0.5999612344445291,
+              "sigma": 0.00016758189296078863,
+              "upper_1": 0.6001335940289418
+            },
+            "galaxies.lens_0.bulge.profile_list.0.centre_1": {
+              "lower_1": 0.39986598165386644,
+              "median": 0.4000313891810765,
+              "sigma": 0.00016559570771240706,
+              "upper_1": 0.40019717306929126
+            },
+            "galaxies.lens_0.bulge.profile_list.0.ell_comps_0": {
+              "lower_1": 0.10956052529048366,
+              "median": 0.11062377040673645,
+              "sigma": 0.0010601843453970916,
+              "upper_1": 0.11168089398127784
+            },
+            "galaxies.lens_0.bulge.profile_list.0.ell_comps_1": {
+              "lower_1": 0.0007643764599000488,
+              "median": 0.001959045448121961,
+              "sigma": 0.0011980607375600472,
+              "upper_1": 0.0031604979350201433
+            },
+            "galaxies.lens_0.mass.centre_0": {
+              "lower_1": 1.117901872174521,
+              "median": 1.1215676089671054,
+              "sigma": 0.0043091438928178905,
+              "upper_1": 1.1265201599601569
+            },
+            "galaxies.lens_0.mass.centre_1": {
+              "lower_1": 0.6084356934373544,
+              "median": 0.6237565227045337,
+              "sigma": 0.0170878685672044,
+              "upper_1": 0.6426114305717632
+            },
+            "galaxies.lens_0.mass.einstein_radius": {
+              "lower_1": 7.51695718224465,
+              "median": 7.797959808825574,
+              "sigma": 0.21491170634558232,
+              "upper_1": 7.946780594935815
+            },
+            "galaxies.lens_0.mass.ell_comps_0": {
+              "lower_1": -0.017324165173698572,
+              "median": -0.01060376544251199,
+              "sigma": 0.006693803730526556,
+              "upper_1": -0.00393655771264546
+            },
+            "galaxies.lens_0.mass.ell_comps_1": {
+              "lower_1": 0.8024434331067787,
+              "median": 0.806641220564421,
+              "sigma": 0.004102352920205943,
+              "upper_1": 0.8106481389471906
+            },
+            "galaxies.lens_0.mass.slope": {
+              "lower_1": 1.5005439762627812,
+              "median": 1.502074739140985,
+              "sigma": 0.0023809343443232933,
+              "upper_1": 1.5053058449514278
+            },
+            "galaxies.lens_1.bulge.profile_list.0.centre_0": {
+              "lower_1": -0.6986349139537003,
+              "median": -0.6982738963662303,
+              "sigma": 0.0003543372648038834,
+              "upper_1": -0.6979262394240925
+            },
+            "galaxies.lens_1.bulge.profile_list.0.centre_1": {
+              "lower_1": -0.30035219684652237,
+              "median": -0.3000406233238172,
+              "sigma": 0.0003115370537208062,
+              "upper_1": -0.29972912273908076
+            },
+            "galaxies.lens_1.bulge.profile_list.0.ell_comps_0": {
+              "lower_1": -0.15514050523103287,
+              "median": -0.15313098385961335,
+              "sigma": 0.0019644838806417847,
+              "upper_1": -0.1512115374697493
+            },
+            "galaxies.lens_1.bulge.profile_list.0.ell_comps_1": {
+              "lower_1": -0.0915209471077591,
+              "median": -0.08938370030410316,
+              "sigma": 0.002103439122551655,
+              "upper_1": -0.08731406886265579
+            },
+            "galaxies.lens_1.mass.centre_0": {
+              "lower_1": -1.0804340692428633,
+              "median": -1.0590642502781984,
+              "sigma": 0.01928708017012759,
+              "upper_1": -1.0418599089026082
+            },
+            "galaxies.lens_1.mass.centre_1": {
+              "lower_1": -0.4383743222518887,
+              "median": -0.4323167968521199,
+              "sigma": 0.00608476460639143,
+              "upper_1": -0.42620479303910586
+            },
+            "galaxies.lens_1.mass.einstein_radius": {
+              "lower_1": 2.942410735775275,
+              "median": 3.1018332294063895,
+              "sigma": 0.16332533794786097,
+              "upper_1": 3.269061411670997
+            },
+            "galaxies.lens_1.mass.ell_comps_0": {
+              "lower_1": -0.23550525098716402,
+              "median": -0.22036722614719775,
+              "sigma": 0.014340536263085624,
+              "upper_1": -0.20682417846099277
+            },
+            "galaxies.lens_1.mass.ell_comps_1": {
+              "lower_1": -0.1986034586315852,
+              "median": -0.18341828773323487,
+              "sigma": 0.015600936669902296,
+              "upper_1": -0.16740158529178062
+            },
+            "galaxies.lens_1.mass.slope": {
+              "lower_1": 1.5019778886930488,
+              "median": 1.506967909321459,
+              "sigma": 0.006283828275879921,
+              "upper_1": 1.5145455452448087
+            },
+            "galaxies.lens_2.bulge.profile_list.0.centre_0": {
+              "lower_1": 0.19826945440229657,
+              "median": 0.19878843443829647,
+              "sigma": 0.000512172164983074,
+              "upper_1": 0.19929379873226272
+            },
+            "galaxies.lens_2.bulge.profile_list.0.centre_1": {
+              "lower_1": -1.0964724234128362,
+              "median": -1.0958649195860086,
+              "sigma": 0.0006025555378530445,
+              "upper_1": -1.0952673123371302
+            },
+            "galaxies.lens_2.bulge.profile_list.0.ell_comps_0": {
+              "lower_1": 0.015460173478007749,
+              "median": 0.019682974671652958,
+              "sigma": 0.004266418557899665,
+              "upper_1": 0.02399301059380708
+            },
+            "galaxies.lens_2.bulge.profile_list.0.ell_comps_1": {
+              "lower_1": 0.08439853981378946,
+              "median": 0.08796340744183188,
+              "sigma": 0.0037128943901165792,
+              "upper_1": 0.09182432859402262
+            },
+            "galaxies.lens_2.mass.centre_0": {
+              "lower_1": -0.06413283790364284,
+              "median": -0.029550819490351703,
+              "sigma": 0.03517381762711516,
+              "upper_1": 0.006214797350587488
+            },
+            "galaxies.lens_2.mass.centre_1": {
+              "lower_1": -1.3811143333005402,
+              "median": -1.3690123159303302,
+              "sigma": 0.010912275755289969,
+              "upper_1": -1.3592897817899603
+            },
+            "galaxies.lens_2.mass.einstein_radius": {
+              "lower_1": 5.252583671558718,
+              "median": 5.594194378422898,
+              "sigma": 0.34149851101306083,
+              "upper_1": 5.93558069358484
+            },
+            "galaxies.lens_2.mass.ell_comps_0": {
+              "lower_1": -0.49255064785327596,
+              "median": -0.48253720304949294,
+              "sigma": 0.009892422306985393,
+              "upper_1": -0.47276580323930517
+            },
+            "galaxies.lens_2.mass.ell_comps_1": {
+              "lower_1": -0.7603331278909221,
+              "median": -0.7496297152836124,
+              "sigma": 0.010456155383732513,
+              "upper_1": -0.7394208171234571
+            },
+            "galaxies.lens_2.mass.slope": {
+              "lower_1": 1.502903135730657,
+              "median": 1.5093299856046984,
+              "sigma": 0.007679000116011636,
+              "upper_1": 1.5182611359626803
+            },
+            "gamma_1": {
+              "lower_1": 0.21015173672411824,
+              "median": 0.2305119971851724,
+              "sigma": 0.020785797303680853,
+              "upper_1": 0.25172333133147995
+            },
+            "gamma_2": {
+              "lower_1": -0.29749888387025747,
+              "median": -0.2912559560619184,
+              "sigma": 0.008247351455334118,
+              "upper_1": -0.28100418095958923
+            },
+            "inner_coefficient": {
+              "lower_1": 0.27998013384879245,
+              "median": 0.32557770639029754,
+              "sigma": 0.046084979613798316,
+              "upper_1": 0.3721500930763891
+            },
+            "outer_coefficient": {
+              "lower_1": 17.597478153539395,
+              "median": 20.96573854848254,
+              "sigma": 4.062624030422471,
+              "upper_1": 25.722726214384338
+            },
+            "shear_magnitude": {
+              "lower_1": 0.3566645026080343,
+              "median": 0.3701877965338679,
+              "sigma": 0.013927007502427063,
+              "upper_1": 0.3845185176128884
+            },
+            "signal_scale": {
+              "lower_1": 0.13490112338763852,
+              "median": 0.16966328348738371,
+              "sigma": 0.035871725480457806,
+              "upper_1": 0.20664457434855413
+            }
+          },
+          "truths": {
+            "fields.shear.gamma_1": 0.04,
+            "fields.shear.gamma_2": -0.03,
+            "galaxies.lens_0.bulge.profile_list.0.centre_0": 0.6,
+            "galaxies.lens_0.bulge.profile_list.0.centre_1": 0.4,
+            "galaxies.lens_0.bulge.profile_list.0.ell_comps_0": 0.11111111111111108,
+            "galaxies.lens_0.bulge.profile_list.0.ell_comps_1": 6.803593328596405e-18,
+            "galaxies.lens_0.mass.centre_0": 0.6,
+            "galaxies.lens_0.mass.centre_1": 0.4,
+            "galaxies.lens_0.mass.einstein_radius": 1.0,
+            "galaxies.lens_0.mass.ell_comps_0": 0.08108108108108109,
+            "galaxies.lens_0.mass.ell_comps_1": 4.964784320867649e-18,
+            "galaxies.lens_0.mass.slope": 2.1,
+            "galaxies.lens_1.bulge.profile_list.0.centre_0": -0.7,
+            "galaxies.lens_1.bulge.profile_list.0.centre_1": -0.3,
+            "galaxies.lens_1.bulge.profile_list.0.ell_comps_0": -0.15282801243254798,
+            "galaxies.lens_1.bulge.profile_list.0.ell_comps_1": -0.08823529411764716,
+            "galaxies.lens_1.mass.centre_0": -0.7,
+            "galaxies.lens_1.mass.centre_1": -0.3,
+            "galaxies.lens_1.mass.einstein_radius": 0.7,
+            "galaxies.lens_1.mass.ell_comps_0": -0.09622504486493756,
+            "galaxies.lens_1.mass.ell_comps_1": -0.05555555555555559,
+            "galaxies.lens_1.mass.slope": 1.95,
+            "galaxies.lens_2.bulge.profile_list.0.centre_0": 0.2,
+            "galaxies.lens_2.bulge.profile_list.0.centre_1": -1.1,
+            "galaxies.lens_2.bulge.profile_list.0.ell_comps_0": 0.027731362972351518,
+            "galaxies.lens_2.bulge.profile_list.0.ell_comps_1": 0.07619129357723582,
+            "galaxies.lens_2.mass.centre_0": 0.2,
+            "galaxies.lens_2.mass.centre_1": -1.1,
+            "galaxies.lens_2.mass.einstein_radius": 0.5,
+            "galaxies.lens_2.mass.ell_comps_0": 0.01800106017503519,
+            "galaxies.lens_2.mass.ell_comps_1": 0.04945750635715307,
+            "galaxies.lens_2.mass.slope": 2.0,
+            "galaxies.source.pixelization.regularization.inner_coefficient": 0.9940629058281788,
+            "galaxies.source.pixelization.regularization.outer_coefficient": 0.09295938506413173,
+            "galaxies.source.pixelization.regularization.signal_scale": 0.41327450881715
+          }
+        }
+      },
+      "evidence_paths": [
+        "results/multi_galaxy_hard/delaunay/hst/samplers/default/nautilus_live150/explicit/jax_gpu_dense_fp64/seed_1/search.json"
+      ],
+      "execution": {
+        "completed": true,
+        "reason": null,
+        "status": "complete"
+      },
+      "hardware": {
+        "cores": 1,
+        "device": {
+          "backend": "gpu",
+          "cpu_count": 124,
+          "device": "cuda:0",
+          "nvidia_smi": "NVIDIA A100 80GB PCIe, 427 MiB, 81920 MiB",
+          "omp_num_threads": null,
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "host": "euclid-ral-gpu-1",
+        "slurm_array_job_id": "421076",
+        "slurm_array_task_id": "0",
+        "slurm_job_id": "421076_0"
+      },
+      "host_class": "hpc_a100",
+      "id": "results/multi_galaxy_hard/delaunay/hst/samplers/default/nautilus_live150/explicit/jax_gpu_dense_fp64/seed_1/search.json",
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "multi_galaxy_hard",
+        "variant": "delaunay"
+      },
+      "measured_at": "2026-12-07T12:09:03.835081Z",
+      "model": "sha256:4153ea30d144fed8b64c0686c90f78e015354d227503bac119a83d0207153855",
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "search",
+      "precision": "fp64",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": "output/autolens/samplers/multi_galaxy_hard/delaunay/hst/nautilus_live150/jax_gpu_dense_fp64/seed_1"
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "jax_gpu_dense_fp64",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "threads": null,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "hst/multi_galaxy_hard_delaunay/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "sampling_s": 21618.026265382767,
+        "setup_s": null,
+        "total_s": 22766.35832796991
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "archived": false,
+      "backend": "jax_gpu",
+      "comparison": {
+        "declared_target": "hst/multi_galaxy_hard_delaunay/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "hpc_a100_jax_gpu_dense_fp64",
+        "cores": 1,
+        "free_parameters": 35,
+        "inversion": "dense",
+        "n_batch": 20,
+        "n_live": 500,
+        "release_pin": "2026.12.1.1",
+        "test_mode": false,
+        "use_jax": true,
+        "variant": "delaunay"
+      },
+      "dataset": {
+        "class": "multi_galaxy_hard",
+        "id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+        "instrument": "hst"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+        "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+        "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+        "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+        "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "evidence_paths": [
+        "results/multi_galaxy_hard/delaunay/hst/samplers/default/nautilus_live500/explicit/jax_gpu_dense_fp64/seed_1/search.json"
+      ],
+      "execution": {
+        "completed": false,
+        "reason": "failed: SystemExit: 143",
+        "status": "failed: SystemExit: 143"
+      },
+      "hardware": {
+        "cores": 1,
+        "device": {
+          "backend": "gpu",
+          "cpu_count": 124,
+          "device": "cuda:0",
+          "nvidia_smi": "NVIDIA A100 80GB PCIe, 427 MiB, 81920 MiB",
+          "omp_num_threads": null,
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "host": "euclid-ral-gpu-1",
+        "slurm_array_job_id": "421076",
+        "slurm_array_task_id": "2",
+        "slurm_job_id": "421076_2"
+      },
+      "host_class": "hpc_a100",
+      "id": "results/multi_galaxy_hard/delaunay/hst/samplers/default/nautilus_live500/explicit/jax_gpu_dense_fp64/seed_1/search.json",
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "multi_galaxy_hard",
+        "variant": "delaunay"
+      },
+      "measured_at": "2026-12-08T10:29:33.437605Z",
+      "model": "sha256:4153ea30d144fed8b64c0686c90f78e015354d227503bac119a83d0207153855",
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "search",
+      "precision": "fp64",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": "output/autolens/samplers/multi_galaxy_hard/delaunay/hst/nautilus_live500/jax_gpu_dense_fp64/seed_1"
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "jax_gpu_dense_fp64",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "threads": null,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "hst/multi_galaxy_hard_delaunay/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": 57597.96187768504
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "archived": false,
+      "backend": "jax_gpu",
+      "comparison": {
+        "declared_target": "hst/multi_galaxy_hard_delaunay/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "hpc_a100_jax_gpu_dense_fp64",
+        "cores": 1,
+        "free_parameters": 35,
+        "inversion": "dense",
+        "n_batch": null,
+        "n_live": 250,
+        "release_pin": "2026.12.1.1",
+        "test_mode": false,
+        "use_jax": true,
+        "variant": "delaunay"
+      },
+      "dataset": {
+        "class": "multi_galaxy_hard",
+        "id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+        "instrument": "hst"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+        "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+        "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+        "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+        "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "evidence_paths": [
+        "results/multi_galaxy_hard/delaunay/hst/samplers/default/nss_live250_del125_mcmc35/explicit/jax_gpu_dense_fp64/seed_1/search.json"
+      ],
+      "execution": {
+        "completed": false,
+        "reason": "failed: JaxRuntimeError: INTERNAL: CpuCallback error calling callback: Traceback (most recent call last):\n  File \"/mnt/ral/jnightin/inference/autolens_inference_wt/multi-galaxy-hard-pixelized/scripts/multi_galaxy_hard/delaunay/samplers/nss.py\", line 33, in <module>\n  File \"/mnt/ral/jnightin/inference/autolens_inference_wt/multi-galaxy-hard-pixelized/scripts/misc/searches/_multi_galaxy_hard.py\", line 1457, in run_search\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 299, in fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 336, in _fit_and_output\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/runtime.py\", line 235, in decorated\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 429, in start_resume_fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 592, in _fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/execution.py\", line 113, in _run_bridge\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/nest/nss/search.py\", line 483, in run\n  File \"/mnt/ral/jnightin/PyAuto/PyAuto/lib/python3.12/site-packages/jax/_src/callback.py\", line 828, in _wrapped_callback\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/status/signals.py\", line 80, in handler\nSystemExit: 143 [executable_name='jit_less']",
+        "status": "failed: JaxRuntimeError: INTERNAL: CpuCallback error calling callback: Traceback (most recent call last):\n  File \"/mnt/ral/jnightin/inference/autolens_inference_wt/multi-galaxy-hard-pixelized/scripts/multi_galaxy_hard/delaunay/samplers/nss.py\", line 33, in <module>\n  File \"/mnt/ral/jnightin/inference/autolens_inference_wt/multi-galaxy-hard-pixelized/scripts/misc/searches/_multi_galaxy_hard.py\", line 1457, in run_search\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 299, in fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 336, in _fit_and_output\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/runtime.py\", line 235, in decorated\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 429, in start_resume_fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 592, in _fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/execution.py\", line 113, in _run_bridge\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/nest/nss/search.py\", line 483, in run\n  File \"/mnt/ral/jnightin/PyAuto/PyAuto/lib/python3.12/site-packages/jax/_src/callback.py\", line 828, in _wrapped_callback\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/status/signals.py\", line 80, in handler\nSystemExit: 143 [executable_name='jit_less']"
+      },
+      "hardware": {
+        "cores": 1,
+        "device": {
+          "backend": "gpu",
+          "cpu_count": 124,
+          "device": "cuda:0",
+          "nvidia_smi": "NVIDIA A100 80GB PCIe, 435 MiB, 81920 MiB",
+          "omp_num_threads": null,
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "host": "euclid-ral-gpu-1",
+        "slurm_array_job_id": "421073",
+        "slurm_array_task_id": "2",
+        "slurm_job_id": "421073_2"
+      },
+      "host_class": "hpc_a100",
+      "id": "results/multi_galaxy_hard/delaunay/hst/samplers/default/nss_live250_del125_mcmc35/explicit/jax_gpu_dense_fp64/seed_1/search.json",
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "multi_galaxy_hard",
+        "variant": "delaunay"
+      },
+      "measured_at": "2026-12-08T04:09:06.690978Z",
+      "model": "sha256:4153ea30d144fed8b64c0686c90f78e015354d227503bac119a83d0207153855",
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "search",
+      "precision": "fp64",
+      "sampler": "nss",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": "output/autolens/samplers/multi_galaxy_hard/delaunay/hst/nss_live250_del125_mcmc35/jax_gpu_dense_fp64/seed_1"
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "jax_gpu_dense_fp64",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "threads": null,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "hst/multi_galaxy_hard_delaunay/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": 57593.006256848574
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "archived": false,
+      "backend": "jax_gpu",
+      "comparison": {
+        "declared_target": "hst/multi_galaxy_hard_delaunay/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "hpc_a100_jax_gpu_dense_fp64",
+        "cores": 1,
+        "free_parameters": 35,
+        "inversion": "dense",
+        "n_batch": null,
+        "n_live": 500,
+        "release_pin": "2026.12.1.1",
+        "test_mode": false,
+        "use_jax": true,
+        "variant": "delaunay"
+      },
+      "dataset": {
+        "class": "multi_galaxy_hard",
+        "id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+        "instrument": "hst"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+        "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+        "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+        "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+        "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "evidence_paths": [
+        "results/multi_galaxy_hard/delaunay/hst/samplers/default/nss_live500/explicit/jax_gpu_dense_fp64/seed_1/search.json"
+      ],
+      "execution": {
+        "completed": false,
+        "reason": "failed: JaxRuntimeError: INTERNAL: CpuCallback error calling callback: Traceback (most recent call last):\n  File \"/mnt/ral/jnightin/inference/autolens_inference_wt/multi-galaxy-hard-pixelized/scripts/multi_galaxy_hard/delaunay/samplers/nss.py\", line 33, in <module>\n  File \"/mnt/ral/jnightin/inference/autolens_inference_wt/multi-galaxy-hard-pixelized/scripts/misc/searches/_multi_galaxy_hard.py\", line 1421, in run_search\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 299, in fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 336, in _fit_and_output\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/runtime.py\", line 235, in decorated\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 429, in start_resume_fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 592, in _fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/execution.py\", line 113, in _run_bridge\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/nest/nss/search.py\", line 483, in run\n  File \"/mnt/ral/jnightin/PyAuto/PyAuto/lib/python3.12/site-packages/jax/_src/callback.py\", line 828, in _wrapped_callback\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/status/signals.py\", line 80, in handler\nSystemExit: 143 [executable_name='jit_less']",
+        "status": "failed: JaxRuntimeError: INTERNAL: CpuCallback error calling callback: Traceback (most recent call last):\n  File \"/mnt/ral/jnightin/inference/autolens_inference_wt/multi-galaxy-hard-pixelized/scripts/multi_galaxy_hard/delaunay/samplers/nss.py\", line 33, in <module>\n  File \"/mnt/ral/jnightin/inference/autolens_inference_wt/multi-galaxy-hard-pixelized/scripts/misc/searches/_multi_galaxy_hard.py\", line 1421, in run_search\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 299, in fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 336, in _fit_and_output\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/runtime.py\", line 235, in decorated\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 429, in start_resume_fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 592, in _fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/execution.py\", line 113, in _run_bridge\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/nest/nss/search.py\", line 483, in run\n  File \"/mnt/ral/jnightin/PyAuto/PyAuto/lib/python3.12/site-packages/jax/_src/callback.py\", line 828, in _wrapped_callback\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/status/signals.py\", line 80, in handler\nSystemExit: 143 [executable_name='jit_less']"
+      },
+      "hardware": {
+        "cores": 1,
+        "device": {
+          "backend": "gpu",
+          "cpu_count": 124,
+          "device": "cuda:0",
+          "nvidia_smi": "NVIDIA A100 80GB PCIe, 435 MiB, 81920 MiB",
+          "omp_num_threads": null,
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "host": "euclid-ral-gpu-1",
+        "slurm_array_job_id": "421073",
+        "slurm_array_task_id": "0",
+        "slurm_job_id": "421073_0"
+      },
+      "host_class": "hpc_a100",
+      "id": "results/multi_galaxy_hard/delaunay/hst/samplers/default/nss_live500/explicit/jax_gpu_dense_fp64/seed_1/search.json",
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "multi_galaxy_hard",
+        "variant": "delaunay"
+      },
+      "measured_at": "2026-12-07T12:09:03.834769Z",
+      "model": "sha256:4153ea30d144fed8b64c0686c90f78e015354d227503bac119a83d0207153855",
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "search",
+      "precision": "fp64",
+      "sampler": "nss",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": "output/autolens/samplers/multi_galaxy_hard/delaunay/hst/nss_live500/jax_gpu_dense_fp64/seed_1"
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "jax_gpu_dense_fp64",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "threads": null,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "hst/multi_galaxy_hard_delaunay/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": 57593.730222200975
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "archived": false,
+      "backend": "jax_gpu",
+      "comparison": {
         "declared_target": "hst/multi_galaxy_hard_mge/seed1",
         "group": null,
         "note": "Declared target is not a verified comparison group; no ranking"
@@ -155246,6 +155988,450 @@
         "sampling_s": 10341.236556529999,
         "setup_s": null,
         "total_s": 11349.362563452218
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "archived": false,
+      "backend": "jax_gpu",
+      "comparison": {
+        "declared_target": "hst/multi_galaxy_hard_rectangular/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "hpc_a100_jax_gpu_dense_fp64",
+        "cores": 1,
+        "free_parameters": 37,
+        "inversion": "dense",
+        "n_batch": 20,
+        "n_live": 150,
+        "release_pin": "2026.12.1.1",
+        "test_mode": false,
+        "use_jax": true,
+        "variant": "rectangular"
+      },
+      "dataset": {
+        "class": "multi_galaxy_hard",
+        "id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+        "instrument": "hst"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+        "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+        "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+        "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+        "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "evidence_paths": [
+        "results/multi_galaxy_hard/rectangular/hst/samplers/default/nautilus_live150/explicit/jax_gpu_dense_fp64/seed_1/search.json"
+      ],
+      "execution": {
+        "completed": false,
+        "reason": "failed: SystemExit: 143",
+        "status": "failed: SystemExit: 143"
+      },
+      "hardware": {
+        "cores": 1,
+        "device": {
+          "backend": "gpu",
+          "cpu_count": 124,
+          "device": "cuda:0",
+          "nvidia_smi": "NVIDIA A100 80GB PCIe, 427 MiB, 81920 MiB",
+          "omp_num_threads": null,
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "host": "euclid-ral-gpu-1",
+        "slurm_array_job_id": "421076",
+        "slurm_array_task_id": "1",
+        "slurm_job_id": "421076_1"
+      },
+      "host_class": "hpc_a100",
+      "id": "results/multi_galaxy_hard/rectangular/hst/samplers/default/nautilus_live150/explicit/jax_gpu_dense_fp64/seed_1/search.json",
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "multi_galaxy_hard",
+        "variant": "rectangular"
+      },
+      "measured_at": "2026-12-07T18:29:02.941762Z",
+      "model": "sha256:a4f4a6b39a66cecda9e7b169b228b9f62ffb1e9232843a577263c0bf2bacb3a1",
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "search",
+      "precision": "fp64",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": "output/autolens/samplers/multi_galaxy_hard/rectangular/hst/nautilus_live150/jax_gpu_dense_fp64/seed_1"
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "jax_gpu_dense_fp64",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "threads": null,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "hst/multi_galaxy_hard_rectangular/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": 57624.15667774202
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "archived": false,
+      "backend": "jax_gpu",
+      "comparison": {
+        "declared_target": "hst/multi_galaxy_hard_rectangular/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "hpc_a100_jax_gpu_dense_fp64",
+        "cores": 1,
+        "free_parameters": 37,
+        "inversion": "dense",
+        "n_batch": 20,
+        "n_live": 500,
+        "release_pin": "2026.12.1.1",
+        "test_mode": false,
+        "use_jax": true,
+        "variant": "rectangular"
+      },
+      "dataset": {
+        "class": "multi_galaxy_hard",
+        "id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+        "instrument": "hst"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+        "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+        "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+        "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+        "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "evidence_paths": [
+        "results/multi_galaxy_hard/rectangular/hst/samplers/default/nautilus_live500/explicit/jax_gpu_dense_fp64/seed_1/search.json"
+      ],
+      "execution": {
+        "completed": false,
+        "reason": "failed: SystemExit: 143",
+        "status": "failed: SystemExit: 143"
+      },
+      "hardware": {
+        "cores": 1,
+        "device": {
+          "backend": "gpu",
+          "cpu_count": 124,
+          "device": "cuda:0",
+          "nvidia_smi": "NVIDIA A100 80GB PCIe, 427 MiB, 81920 MiB",
+          "omp_num_threads": null,
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "host": "euclid-ral-gpu-2",
+        "slurm_array_job_id": "421076",
+        "slurm_array_task_id": "3",
+        "slurm_job_id": "421076_3"
+      },
+      "host_class": "hpc_a100",
+      "id": "results/multi_galaxy_hard/rectangular/hst/samplers/default/nautilus_live500/explicit/jax_gpu_dense_fp64/seed_1/search.json",
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "multi_galaxy_hard",
+        "variant": "rectangular"
+      },
+      "measured_at": "2026-12-09T02:29:45.988564Z",
+      "model": "sha256:a4f4a6b39a66cecda9e7b169b228b9f62ffb1e9232843a577263c0bf2bacb3a1",
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "search",
+      "precision": "fp64",
+      "sampler": "nautilus",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": "output/autolens/samplers/multi_galaxy_hard/rectangular/hst/nautilus_live500/jax_gpu_dense_fp64/seed_1"
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "jax_gpu_dense_fp64",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "threads": null,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "hst/multi_galaxy_hard_rectangular/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": 57589.56649302691
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "archived": false,
+      "backend": "jax_gpu",
+      "comparison": {
+        "declared_target": "hst/multi_galaxy_hard_rectangular/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "hpc_a100_jax_gpu_dense_fp64",
+        "cores": 1,
+        "free_parameters": 37,
+        "inversion": "dense",
+        "n_batch": null,
+        "n_live": 250,
+        "release_pin": "2026.12.1.1",
+        "test_mode": false,
+        "use_jax": true,
+        "variant": "rectangular"
+      },
+      "dataset": {
+        "class": "multi_galaxy_hard",
+        "id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+        "instrument": "hst"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+        "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+        "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+        "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+        "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "evidence_paths": [
+        "results/multi_galaxy_hard/rectangular/hst/samplers/default/nss_live250_del125_mcmc37/explicit/jax_gpu_dense_fp64/seed_1/search.json"
+      ],
+      "execution": {
+        "completed": false,
+        "reason": "failed: SystemExit: 143",
+        "status": "failed: SystemExit: 143"
+      },
+      "hardware": {
+        "cores": 1,
+        "device": {
+          "backend": "gpu",
+          "cpu_count": 124,
+          "device": "cuda:0",
+          "nvidia_smi": "NVIDIA A100 80GB PCIe, 17401 MiB, 81920 MiB",
+          "omp_num_threads": null,
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "host": "euclid-ral-gpu-1",
+        "slurm_array_job_id": "421073",
+        "slurm_array_task_id": "3",
+        "slurm_job_id": "421073_3"
+      },
+      "host_class": "hpc_a100",
+      "id": "results/multi_galaxy_hard/rectangular/hst/samplers/default/nss_live250_del125_mcmc37/explicit/jax_gpu_dense_fp64/seed_1/search.json",
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "multi_galaxy_hard",
+        "variant": "rectangular"
+      },
+      "measured_at": "2026-12-08T04:09:05.928510Z",
+      "model": "sha256:a4f4a6b39a66cecda9e7b169b228b9f62ffb1e9232843a577263c0bf2bacb3a1",
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "search",
+      "precision": "fp64",
+      "sampler": "nss",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": "output/autolens/samplers/multi_galaxy_hard/rectangular/hst/nss_live250_del125_mcmc37/jax_gpu_dense_fp64/seed_1"
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "jax_gpu_dense_fp64",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "threads": null,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "hst/multi_galaxy_hard_rectangular/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": 60479.2701513581
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "archived": false,
+      "backend": "jax_gpu",
+      "comparison": {
+        "declared_target": "hst/multi_galaxy_hard_rectangular/seed1",
+        "group": null,
+        "note": "Declared target is not a verified comparison group; no ranking"
+      },
+      "configuration": {
+        "config_name": "hpc_a100_jax_gpu_dense_fp64",
+        "cores": 1,
+        "free_parameters": 37,
+        "inversion": "dense",
+        "n_batch": null,
+        "n_live": 500,
+        "release_pin": "2026.12.1.1",
+        "test_mode": false,
+        "use_jax": true,
+        "variant": "rectangular"
+      },
+      "dataset": {
+        "class": "multi_galaxy_hard",
+        "id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+        "instrument": "hst"
+      },
+      "dependency_revisions": {
+        "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+        "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+        "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+        "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+        "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+      },
+      "diagnostics": {
+        "status": "missing",
+        "values": {}
+      },
+      "evidence_paths": [
+        "results/multi_galaxy_hard/rectangular/hst/samplers/default/nss_live500/explicit/jax_gpu_dense_fp64/seed_1/search.json"
+      ],
+      "execution": {
+        "completed": false,
+        "reason": "failed: SystemExit: 143",
+        "status": "failed: SystemExit: 143"
+      },
+      "hardware": {
+        "cores": 1,
+        "device": {
+          "backend": "gpu",
+          "cpu_count": 124,
+          "device": "cuda:0",
+          "nvidia_smi": "NVIDIA A100 80GB PCIe, 435 MiB, 81920 MiB",
+          "omp_num_threads": null,
+          "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+        },
+        "host": "euclid-ral-gpu-1",
+        "slurm_array_job_id": "421073",
+        "slurm_array_task_id": "1",
+        "slurm_job_id": "421073_1"
+      },
+      "host_class": "hpc_a100",
+      "id": "results/multi_galaxy_hard/rectangular/hst/samplers/default/nss_live500/explicit/jax_gpu_dense_fp64/seed_1/search.json",
+      "library_version": "2026.8.17.1",
+      "likelihood": {
+        "dataset_type": "multi_galaxy_hard",
+        "variant": "rectangular"
+      },
+      "measured_at": "2026-12-07T12:09:03.835344Z",
+      "model": "sha256:a4f4a6b39a66cecda9e7b169b228b9f62ffb1e9232843a577263c0bf2bacb3a1",
+      "model_variant": "default",
+      "parent_run_id": null,
+      "pipeline": "search",
+      "precision": "fp64",
+      "sampler": "nss",
+      "samples": {
+        "access": "project-storage-not-published",
+        "availability": "unknown",
+        "note": "Committed results do not verify current archive/sample availability; unsafe absolute paths omitted",
+        "path": "output/autolens/samplers/multi_galaxy_hard/rectangular/hst/nss_live500/jax_gpu_dense_fp64/seed_1"
+      },
+      "scientific": {
+        "acceptance": "not_assessed",
+        "convergence": "not_assessed",
+        "reason": "Exporter does not make scientific rulings; consult Cortex"
+      },
+      "seed": 1,
+      "setup_id": "jax_gpu_dense_fp64",
+      "setup_mode": "explicit",
+      "setup_resolved": {
+        "backend": "jax",
+        "device": "gpu",
+        "operator": "dense",
+        "precision": "fp64",
+        "threads": null,
+        "transformer": "na"
+      },
+      "stage": null,
+      "target": "hst/multi_galaxy_hard_rectangular/seed1",
+      "timings": {
+        "compile_s": null,
+        "definitions": {
+          "compile_s": "Separate likelihood warm-up probe; not added to total_s",
+          "sampling_s": "wall_s: sampler clock from samples_info.json; includes sampler overhead",
+          "setup_s": "Not measured separately; unknown, not total minus sampling",
+          "total_s": "total_wall_s: elapsed search.fit call; excludes prior compile probe and dataset/model setup"
+        },
+        "sampling_s": null,
+        "setup_s": null,
+        "total_s": 57600.401591531
       },
       "unknown_reasons": {}
     },
@@ -191166,7 +192352,7 @@
   ],
   "schema": "inference-summary",
   "scope": "inference",
-  "source_commit": "acf05452967b0b7bd57801617cad0555244997f5",
+  "source_commit": "40fd3af77bb5134991b8d47da54524e7dac1829f",
   "valid_until": null,
   "version": 1
 }
