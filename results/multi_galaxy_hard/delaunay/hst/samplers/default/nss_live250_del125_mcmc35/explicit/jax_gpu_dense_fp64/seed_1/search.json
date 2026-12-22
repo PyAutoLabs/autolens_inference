@@ -1,0 +1,154 @@
+{
+  "analysis_settings": {
+    "nnls_warm_start_memo": false,
+    "use_border_relocator": true
+  },
+  "backend": "jax_gpu",
+  "completed": false,
+  "config_name": "hpc_a100_jax_gpu_dense_fp64",
+  "cores": 1,
+  "dataset_class": "multi_galaxy_hard",
+  "dataset_id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+  "dataset_id_basis": "sha256 of data.fits, noise_map.fits and psf.fits bytes, in order",
+  "device": {
+    "backend": "gpu",
+    "cpu_count": 124,
+    "device": "cuda:0",
+    "nvidia_smi": "NVIDIA A100 80GB PCIe, 435 MiB, 81920 MiB",
+    "omp_num_threads": null,
+    "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+  },
+  "environment": {
+    "cache": "unknown",
+    "cache_reason": "Not independently measured; operator did not declare state",
+    "compilation": "cold",
+    "hardware_id": "ral-a100-1gpu-4cpu"
+  },
+  "environment_exports": {
+    "JAX_ENABLE_X64": "True",
+    "JAX_PLATFORMS": "cuda,cpu",
+    "NPROC": "1",
+    "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+  },
+  "experiment_protocol": "multi-galaxy-hard-single-search-v1",
+  "free_parameters": 35,
+  "host": "euclid-ral-gpu-1",
+  "initialization": {
+    "mode": "cold",
+    "recipe": "Draw from the model's priors; no earlier run's information",
+    "sources": []
+  },
+  "initialization_s": null,
+  "initialization_s_reason": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+  "instrument": "hst",
+  "inversion": "dense",
+  "leg": "a100_nss_live250_del125_mcmc35",
+  "library_revisions": {
+    "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+    "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+    "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+    "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+    "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+  },
+  "likelihood": {
+    "dataset_type": "multi_galaxy_hard",
+    "variant": "delaunay"
+  },
+  "logz_reference": "af.NSS log Z reference leg (autolens_profiling#544): n_live 250, num_delete 125, num_mcmc_steps = d, the N = 40 scan's leg H at this variant's dimension",
+  "measured_at": "2026-12-08T04:09:06.690978Z",
+  "model": "sha256:4153ea30d144fed8b64c0686c90f78e015354d227503bac119a83d0207153855",
+  "model_description": "build_model_realistic('delaunay'): the parameters of autolens_profiling galaxy_group.build_model('multi_galaxy_hard', 'delaunay') (#548), 3 x (MGE 20 linear Gaussians + PowerLaw), ExternalShear, one source at z = 1.0 with Delaunay 1250 + 30 zeroed edge vertices and free AdaptSplit; 35 free parameters; library-default priors except sigma 0.1 Gaussian lens centres (human decision 2026-12-02), production AdaptSplit priors (autolens_profiling#544)",
+  "model_variant": "default",
+  "n_batch": null,
+  "n_live": 250,
+  "output_path": "output/autolens/samplers/multi_galaxy_hard/delaunay/hst/nss_live250_del125_mcmc35/jax_gpu_dense_fp64/seed_1",
+  "pilot": false,
+  "pilot_max_calls": null,
+  "pipeline": "search",
+  "pixelization": {
+    "adapt_image": "truth-derived (human decision, autolens_profiling#544): the subtracted S/N of the true tracer (every lens-plane galaxy removed), floored at adapt_minimum_percent, capped at S/N 3 for the mesh and regularization; it stands in for the earlier pipeline stage a real fit would take it from",
+    "adapt_minimum_percent": 0.01,
+    "adapt_snr_cap": 3.0,
+    "analysis_settings": {
+      "nnls_warm_start_memo": false,
+      "use_border_relocator": true
+    },
+    "image_mesh": {
+      "edge_points": 30,
+      "kind": "Hilbert",
+      "pixels": 1250,
+      "weight_floor": 0.01,
+      "weight_power": 3.5,
+      "zeroed_pixels": 30
+    },
+    "mesh": "Delaunay",
+    "over_sample_size_pixelization_rule": {
+      "pixels_above": 4885,
+      "pixels_below": 6419,
+      "source_snr_cut": 3.0,
+      "sub_size_above": 4,
+      "sub_size_below": 2
+    },
+    "positions_likelihood": null,
+    "preset": "hst_source_pix_2_standard_multi_galaxy_hard",
+    "regularization": {
+      "free": true,
+      "priors": {
+        "inner_coefficient": [
+          "LogUniform",
+          1e-06,
+          1000000.0
+        ],
+        "outer_coefficient": [
+          "LogUniform",
+          1e-06,
+          1000000.0
+        ],
+        "signal_scale": [
+          "Uniform",
+          0.0,
+          1.0
+        ]
+      },
+      "scheme": "AdaptSplit"
+    },
+    "source_pixels": 1280
+  },
+  "precision": "fp64",
+  "preparation_s": null,
+  "preparation_s_reason": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+  "prior_policy": "realistic",
+  "release_pin": "2026.12.1.1",
+  "sampler": "nss",
+  "schema_version": 2,
+  "search_settings": {
+    "checkpoint_interval": 20,
+    "chunk_size": 20,
+    "n_live": 250,
+    "num_delete": 125,
+    "num_mcmc_steps": 35,
+    "number_of_cores": 1,
+    "seed": 1,
+    "termination": -3.0
+  },
+  "seed": 1,
+  "settings_source": "Science/development/galilean_ns galilean_ns_mge.py and hpc/batch_gpu/submit_mge_{nautilus,a100} (the N = 15 comparison, 2026-12-02)",
+  "slurm_array_job_id": "421073",
+  "slurm_array_task_id": "2",
+  "slurm_job_id": "421073_2",
+  "status": "failed: JaxRuntimeError: INTERNAL: CpuCallback error calling callback: Traceback (most recent call last):\n  File \"/mnt/ral/jnightin/inference/autolens_inference_wt/multi-galaxy-hard-pixelized/scripts/multi_galaxy_hard/delaunay/samplers/nss.py\", line 33, in <module>\n  File \"/mnt/ral/jnightin/inference/autolens_inference_wt/multi-galaxy-hard-pixelized/scripts/misc/searches/_multi_galaxy_hard.py\", line 1457, in run_search\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 299, in fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 336, in _fit_and_output\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/runtime.py\", line 235, in decorated\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 429, in start_resume_fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/abstract_search.py\", line 592, in _fit\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/execution.py\", line 113, in _run_bridge\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/search/nest/nss/search.py\", line 483, in run\n  File \"/mnt/ral/jnightin/PyAuto/PyAuto/lib/python3.12/site-packages/jax/_src/callback.py\", line 828, in _wrapped_callback\n  File \"/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1/PyAutoFit/autofit/non_linear/status/signals.py\", line 80, in handler\nSystemExit: 143 [executable_name='jit_less']",
+  "status_note": "stopped by the SLURM 16 h time limit (job 421073_2, TIMEOUT): the sampler had not finished and there is no result; the failed status is the SIGTERM, not an error in the fit",
+  "target": "hst/multi_galaxy_hard_delaunay/seed1",
+  "test_mode": false,
+  "timing_definitions": {
+    "initialization_s": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+    "preparation_s": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+    "sampling_s": "wall_s: the sampler's own clock (samples_info time)",
+    "total_s": "total_wall_s: elapsed search.fit call, from a fresh process (compilation included); excludes dataset loading, simulation and model construction"
+  },
+  "total_wall_s": 57593.006256848574,
+  "truth_note": "The hyperparameters have no truth: truths and log_likelihood_at_truth take them at the profiled cell's iid draw 0 (REFERENCE_HYPERPARAMETERS), with the true lenses and shear. max_log_likelihood may exceed log_likelihood_at_truth by optimising the hyperparameters; judge the mode on the lens parameters.",
+  "use_jax": true,
+  "variant": "delaunay",
+  "version": "2026.8.17.1"
+}

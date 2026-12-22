@@ -1,0 +1,145 @@
+{
+  "analysis_settings": {
+    "nnls_warm_start_memo": false,
+    "use_border_relocator": true
+  },
+  "backend": "jax_gpu",
+  "completed": false,
+  "config_name": "hpc_a100_jax_gpu_dense_fp64",
+  "cores": 1,
+  "dataset_class": "multi_galaxy_hard",
+  "dataset_id": "sha256:4c8dcc587dbc7abf524129f38b1433bb6db23c0a0858aa86059b28ff380654e9",
+  "dataset_id_basis": "sha256 of data.fits, noise_map.fits and psf.fits bytes, in order",
+  "device": {
+    "backend": "gpu",
+    "cpu_count": 124,
+    "device": "cuda:0",
+    "nvidia_smi": "NVIDIA A100 80GB PCIe, 435 MiB, 81920 MiB",
+    "omp_num_threads": null,
+    "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+  },
+  "environment": {
+    "cache": "unknown",
+    "cache_reason": "Not independently measured; operator did not declare state",
+    "compilation": "cold",
+    "hardware_id": "ral-a100-1gpu-4cpu"
+  },
+  "environment_exports": {
+    "JAX_ENABLE_X64": "True",
+    "JAX_PLATFORMS": "cuda,cpu",
+    "NPROC": "1",
+    "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+  },
+  "experiment_protocol": "multi-galaxy-hard-single-search-v1",
+  "free_parameters": 37,
+  "host": "euclid-ral-gpu-1",
+  "initialization": {
+    "mode": "cold",
+    "recipe": "Draw from the model's priors; no earlier run's information",
+    "sources": []
+  },
+  "initialization_s": null,
+  "initialization_s_reason": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+  "instrument": "hst",
+  "inversion": "dense",
+  "leg": "a100_nss_live500",
+  "library_revisions": {
+    "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+    "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+    "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+    "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+    "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+  },
+  "likelihood": {
+    "dataset_type": "multi_galaxy_hard",
+    "variant": "rectangular"
+  },
+  "measured_at": "2026-12-07T12:09:03.835344Z",
+  "model": "sha256:a4f4a6b39a66cecda9e7b169b228b9f62ffb1e9232843a577263c0bf2bacb3a1",
+  "model_description": "build_model_realistic('rectangular'): the parameters of autolens_profiling galaxy_group.build_model('multi_galaxy_hard', 'rectangular') (#548), 3 x (MGE 20 linear Gaussians + PowerLaw), ExternalShear, one source at z = 1.0 with RectangularBilinearAdaptImage 35 x 35 (free weight power and floor) and free Adapt; 37 free parameters; library-default priors except sigma 0.1 Gaussian lens centres (human decision 2026-12-02), production mesh-weight priors (autolens_profiling#544)",
+  "model_variant": "default",
+  "n_batch": null,
+  "n_live": 500,
+  "output_path": "output/autolens/samplers/multi_galaxy_hard/rectangular/hst/nss_live500/jax_gpu_dense_fp64/seed_1",
+  "pilot": false,
+  "pilot_max_calls": null,
+  "pipeline": "search",
+  "pixelization": {
+    "adapt_image": "truth-derived (human decision, autolens_profiling#544): the subtracted S/N of the true tracer (every lens-plane galaxy removed), floored at adapt_minimum_percent, capped at S/N 3 for the mesh and regularization; it stands in for the earlier pipeline stage a real fit would take it from",
+    "adapt_minimum_percent": 0.01,
+    "adapt_snr_cap": 3.0,
+    "analysis_settings": {
+      "nnls_warm_start_memo": false,
+      "use_border_relocator": true
+    },
+    "mesh": "RectangularBilinearAdaptImage",
+    "mesh_priors": {
+      "weight_floor": [
+        "LogUniform",
+        1e-05,
+        1.0
+      ],
+      "weight_power": [
+        "Uniform",
+        0.0,
+        10.0
+      ]
+    },
+    "over_sample_size_pixelization_rule": {
+      "pixels_above": 4885,
+      "pixels_below": 6419,
+      "source_snr_cut": 3.0,
+      "sub_size_above": 4,
+      "sub_size_below": 2
+    },
+    "positions_likelihood": null,
+    "preset": "hst_rect_adapt_standard_multi_galaxy_hard",
+    "regularization": {
+      "free": true,
+      "priors": "library defaults",
+      "scheme": "Adapt"
+    },
+    "shape": [
+      35,
+      35
+    ],
+    "source_pixels": 1225
+  },
+  "precision": "fp64",
+  "preparation_s": null,
+  "preparation_s_reason": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+  "prior_policy": "realistic",
+  "release_pin": "2026.12.1.1",
+  "sampler": "nss",
+  "schema_version": 2,
+  "search_settings": {
+    "checkpoint_interval": 20,
+    "chunk_size": 20,
+    "n_live": 500,
+    "num_delete": 50,
+    "num_mcmc_steps": 5,
+    "number_of_cores": 1,
+    "seed": 1,
+    "termination": -3.0
+  },
+  "seed": 1,
+  "settings_source": "Science/development/galilean_ns galilean_ns_mge.py and hpc/batch_gpu/submit_mge_{nautilus,a100} (the N = 15 comparison, 2026-12-02)",
+  "slurm_array_job_id": "421073",
+  "slurm_array_task_id": "1",
+  "slurm_job_id": "421073_1",
+  "status": "failed: SystemExit: 143",
+  "status_note": "stopped by the SLURM 16 h time limit (job 421073_1, TIMEOUT): the sampler had not finished and there is no result; the failed status is the SIGTERM, not an error in the fit",
+  "target": "hst/multi_galaxy_hard_rectangular/seed1",
+  "test_mode": false,
+  "timing_definitions": {
+    "initialization_s": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+    "preparation_s": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+    "sampling_s": "wall_s: the sampler's own clock (samples_info time)",
+    "total_s": "total_wall_s: elapsed search.fit call, from a fresh process (compilation included); excludes dataset loading, simulation and model construction"
+  },
+  "total_wall_s": 57600.401591531,
+  "truth_note": "The hyperparameters have no truth: truths and log_likelihood_at_truth take them at the profiled cell's iid draw 0 (REFERENCE_HYPERPARAMETERS), with the true lenses and shear. max_log_likelihood may exceed log_likelihood_at_truth by optimising the hyperparameters; judge the mode on the lens parameters.",
+  "use_jax": true,
+  "variant": "rectangular",
+  "version": "2026.8.17.1"
+}
