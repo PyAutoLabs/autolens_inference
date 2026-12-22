@@ -1,0 +1,127 @@
+#!/bin/bash -l
+#
+# Fixed single-search comparison problems, pixelized (autolens_inference#83, PyAutoInsight phase 2b):
+# af.NSS on one A100 per task, for the ten pixelized lens setups at seeds 0, 1, 2.
+# Array of 30: task I runs problem I / 3 (the case below: wave 1 imaging / interferometer /
+# multi_dataset, cheapest first, then wave 2 group / multi_galaxy) at seed I % 3. %1, so this
+# array holds at most one A100 at a time. Seed 0 also draws fit.png beside its row. The source
+# is a fixed pixelization on the truth adapt image (searches._fixed_problem.Pixelized).
+#
+# Branch code runs from the RAL worktree (AP_ROOT), libraries from the 2026.12.1.1 pin.
+# Submit with hpc/sync from the RAL worktree (PROJECT_NAME in hpc/sync.conf), e.g.
+#
+#   hpc/sync submit --campaign insight_phase2b --no-requeue \
+#       --env AP_ROOT=/mnt/ral/jnightin/inference/autolens_inference_wt/fixed-stage-problems-2b \
+#       submit_fixed_problems_pix_nss_jax_gpu
+#
+# --no-requeue: timing legs. The leaf refuses an existing row or output folder.
+#
+# WALL-BASIS: — one row per cell this submit runs. See ../../scripts/misc/wall/README.md.
+#   No af.NSS run of these cells exists. Each `wall` is 5x the Nautilus basis (the SLaM
+#   mass_total[1] A100 wall; af.NSS at n_live 200 / num_delete 50 / num_mcmc_steps 5,
+#   chunk_size 20, is assumed to cost up to 5x Nautilus's evaluations), plus 120 s; the
+#   slowest is multi_dataset (23895 s). --time 24 h clears its 3x floor (19.9 h). The first
+#   task of each cell is its probe: read its .out iteration rate before trusting the rest.
+#   The SLaM mass_total[1] stage walls (committed validation rows, jax_gpu seeds 0-1):
+#     interferometer/delaunay/sma jax_gpu_sparse_fp64_wtilde: 164-220 s
+#     interferometer/rectangular/sma jax_gpu_sparse_fp64_wtilde: 182-199 s
+#     imaging/rectangular/hst jax_gpu_dense_fp64: 525-559 s
+#     imaging/delaunay_nn/hst jax_gpu_dense_fp64: 1073-1083 s
+#     imaging/delaunay/hst jax_gpu_dense_fp64: 1048-1274 s
+#     multi_dataset/delaunay/hst jax_gpu_dense_fp64: 3504-4755 s
+#     group/rectangular/euclid jax_gpu_dense_fp64: 867-890 s
+#     group/delaunay/euclid jax_gpu_dense_fp64: 1521-2169 s
+#     multi_galaxy/rectangular/hst jax_gpu_dense_fp64: 2053-2152 s
+#     multi_galaxy/delaunay/hst jax_gpu_dense_fp64: 3214-3951 s
+#   cell: interferometer/delaunay/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 1220
+#   cell: interferometer/rectangular/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 1115
+#   cell: imaging/rectangular/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 2915
+#   cell: imaging/delaunay_nn/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 5535
+#   cell: imaging/delaunay/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 6490
+#   cell: multi_dataset/delaunay/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 23895
+#   cell: group/rectangular/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 4570
+#   cell: group/delaunay/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 10965
+#   cell: multi_galaxy/rectangular/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 10880
+#   cell: multi_galaxy/delaunay/samplers/fixed_search  device: a100  precision: fp64
+#   lanes: 1  steps: unmeasured  source: unmeasured  probe-first: yes  wall: 19875
+#
+#SBATCH -J fp2b_nss
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=24:00:00
+#SBATCH --array=0-29%1
+#SBATCH -o output/output.%A_%a.out
+#SBATCH -e error/error.%A_%a.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=james.w.nightingale@durham.ac.uk
+
+export AP_ROOT=${AP_ROOT:-/mnt/ral/jnightin/inference/autolens_inference}
+
+# The release pin: exported BEFORE activate.sh, which reads PYAUTO_LIB_BASE.
+export PYAUTO_LIB_BASE=/mnt/ral/jnightin/profiling/PyAuto_2026.12.1.1
+export PYAUTO_RELEASE_PIN=2026.12.1.1
+source $AP_ROOT/activate.sh
+
+for repo in PyAutoNerves PyAutoFit PyAutoArray PyAutoGalaxy PyAutoLens; do
+    tag=$(git -C "$PYAUTO_LIB_BASE/$repo" describe --tags --exact-match HEAD 2>/dev/null || echo none)
+    if [ "$tag" != "$PYAUTO_RELEASE_PIN" ]; then
+        echo "ERROR: $PYAUTO_LIB_BASE/$repo is at $tag, not $PYAUTO_RELEASE_PIN. Refusing to run." >&2
+        exit 5
+    fi
+done
+
+# JAX_PLATFORMS and JAX_ENABLE_X64 are exported EXPLICITLY, never inherited: without the
+# first, this job can silently fall back to CPU and report a "GPU" wall clock that is
+# nothing of the kind; without the second, an fp64 config runs in fp32.
+export JAX_PLATFORM_NAME=cuda
+export JAX_PLATFORMS=cuda,cpu
+export XLA_PYTHON_CLIENT_PREALLOCATE=false
+export JAX_ENABLE_X64=True
+export MPLBACKEND=Agg
+
+# NPROC throttles JAX's CPU thread pool. Unset, this job takes the whole node.
+export NPROC=$SLURM_CPUS_PER_TASK
+
+PROBLEM=$((SLURM_ARRAY_TASK_ID / 3))
+SEED=$((SLURM_ARRAY_TASK_ID % 3))
+
+nvidia-smi
+python3 -c "import jax; print('jax', jax.__version__, jax.devices(), jax.default_backend())"
+
+echo "=========================================="
+date
+hostname
+echo "Problem:    $PROBLEM   Seed: $SEED   Sampler: nss"
+echo "Pin:        $PYAUTO_RELEASE_PIN ($PYAUTO_LIB_BASE)"
+echo "Code:       $AP_ROOT ($(git -C $AP_ROOT rev-parse --short HEAD))"
+
+cd $AP_ROOT
+
+case $PROBLEM in
+    0) python3 scripts/interferometer/delaunay/samplers/fixed_search.py --sampler nss --seed $SEED ;;
+    1) python3 scripts/interferometer/rectangular/samplers/fixed_search.py --sampler nss --seed $SEED ;;
+    2) python3 scripts/imaging/rectangular/samplers/fixed_search.py --sampler nss --seed $SEED ;;
+    3) python3 scripts/imaging/delaunay_nn/samplers/fixed_search.py --sampler nss --seed $SEED ;;
+    4) python3 scripts/imaging/delaunay/samplers/fixed_search.py --sampler nss --seed $SEED ;;
+    5) python3 scripts/multi_dataset/delaunay/samplers/fixed_search.py --sampler nss --seed $SEED ;;
+    6) python3 scripts/group/rectangular/samplers/fixed_search.py --sampler nss --seed $SEED ;;
+    7) python3 scripts/group/delaunay/samplers/fixed_search.py --sampler nss --seed $SEED ;;
+    8) python3 scripts/multi_galaxy/rectangular/samplers/fixed_search.py --sampler nss --seed $SEED ;;
+    9) python3 scripts/multi_galaxy/delaunay/samplers/fixed_search.py --sampler nss --seed $SEED ;;
+    *) echo "ERROR: no problem $PROBLEM" >&2; exit 2 ;;
+esac
+
+echo "Finished."
+date

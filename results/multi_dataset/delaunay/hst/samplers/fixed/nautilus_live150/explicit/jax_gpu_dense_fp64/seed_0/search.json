@@ -1,0 +1,259 @@
+{
+  "adapt_image": {
+    "adaptive_over_sampling": false,
+    "capped": "slam S/N 3.0 (imaging: S/N map capped; interferometer: dirty-image S/N 3.0 contour flux)",
+    "source": "lensed_source"
+  },
+  "analysis_settings": "the family's load(): al.Settings defaults (no mixed precision, no memo)",
+  "backend": "jax_gpu",
+  "completed": true,
+  "config_name": "hpc_a100_jax_gpu_dense_fp64",
+  "cores": 1,
+  "dataset_class": "multi_dataset",
+  "dataset_id": "sha256:73fb0379c3b439dc39a9921b14826073115eb05e6b6dc941647cd79d7d0d695c",
+  "dataset_id_basis": "sha256 over the dataset folder's .fits/.json/.csv files in sorted relative-path order, each preceded by its path",
+  "device": {
+    "backend": "gpu",
+    "cpu_count": 124,
+    "device": "cuda:0",
+    "nvidia_smi": "NVIDIA A100 80GB PCIe, 427 MiB, 81920 MiB",
+    "omp_num_threads": null,
+    "xla_flags": "--xla_disable_hlo_passes=constant_folding --xla_gpu_autotune_level=0 --xla_gpu_enable_triton_gemm=false"
+  },
+  "environment": {
+    "cache": "unknown",
+    "cache_reason": "Not independently measured; operator did not declare state",
+    "compilation": "cold",
+    "hardware_id": "ral-a100-1gpu-4cpu"
+  },
+  "environment_exports": {
+    "JAX_ENABLE_X64": "True",
+    "JAX_PLATFORMS": "cuda,cpu",
+    "NPROC": "1",
+    "XLA_PYTHON_CLIENT_PREALLOCATE": "false"
+  },
+  "experiment_protocol": "fixed-single-search-problem-v1",
+  "fixed_coefficients_source": "results/multi_dataset/delaunay/hst/validation/default/jax_gpu_dense_fp64/seed_0/stages.json: source_pix[2] posterior medians",
+  "free_parameters": 10,
+  "host": "euclid-ral-gpu-2",
+  "image_mesh": "hilbert",
+  "image_mesh_edge_points": 30,
+  "image_mesh_weight_floor": 0.01,
+  "image_mesh_weight_power": 3.5,
+  "initialization": {
+    "mode": "cold",
+    "recipe": "Draw from the model's priors; no earlier run's information",
+    "sources": []
+  },
+  "initialization_s": null,
+  "initialization_s_reason": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+  "instrument": "hst",
+  "inversion": "dense",
+  "library_revisions": {
+    "PyAutoArray": "8d0e5bf17e13641f7b9a0652e253b76907c6d36c",
+    "PyAutoFit": "edc49e8ca1f260c5abba8ae25367984243415931",
+    "PyAutoGalaxy": "5e532c7a9dd4533a44421d602ce40250a24a3e0e",
+    "PyAutoLens": "8e0c7049d9673dc7040d334f3d43ad696e636a86",
+    "PyAutoNerves": "3af6de8d6f9262289bd5e9dd2d78e191403332f1"
+  },
+  "likelihood": {
+    "dataset_type": "multi_dataset",
+    "variant": "delaunay"
+  },
+  "likelihood_evals": 83840,
+  "log_evidence": 73305.81037171057,
+  "log_evidence_err": null,
+  "log_evidence_err_note": "Not reported by the sampler",
+  "log_likelihood_at_truth": 72725.80952913575,
+  "max_likelihood_parameters": {
+    "0.fields.shear.gamma_1": 0.048072494360007045,
+    "0.fields.shear.gamma_2": 0.04897117462717171,
+    "0.galaxies.lens.mass.centre_0": 0.0005015289097361776,
+    "0.galaxies.lens.mass.centre_1": 0.0006237117644827988,
+    "0.galaxies.lens.mass.einstein_radius": 1.5971946806601176,
+    "0.galaxies.lens.mass.ell_comps_0": 0.05031968479371353,
+    "0.galaxies.lens.mass.ell_comps_1": -0.00021784715981559182,
+    "0.galaxies.lens.mass.slope": 1.9624585221592705,
+    "1.dataset_model.grid_offset_0": 0.00019656833613979074,
+    "1.dataset_model.grid_offset_1": -0.0005441806497068491
+  },
+  "max_log_likelihood": 73396.67956313535,
+  "measured_at": "2026-12-11T01:59:28.857104Z",
+  "memo": "off",
+  "mesh": "delaunay",
+  "mesh_areas_factor": 0.5,
+  "mesh_pixels": 1250,
+  "mesh_shape": null,
+  "mesh_weights_fixed": null,
+  "mesh_zeroed_pixels": 30,
+  "model": "sha256:5888d1309e031c7e04637a55c07a2f1297e4f5389a7b2be89ef7e7c3e4727486",
+  "model_description": "mass_total[1] of the multi_dataset delaunay (two hst datasets, scales 1.0 and 0.5) SLaM chain without chaining: a PowerLaw with library-default priors and one shear shared by both datasets, dataset 1's grid offset U(-1, 1); the lens light the chain's linear MGE with centre and ellipticity fixed to the simulator's true light (the light[1] result's stand-in); the source a FIXED pixelization (Delaunay, 1250 vertices + 30 zeroed edge points, areas_factor 0.5, AdaptSplit, coefficients fixed to the SLaM source_pix[2] posterior medians), its adapt image the simulator's noiseless lensed source, S/N-capped at 3.0 as the chain caps it, the vertices its Hilbert draw (weight power 3.5, floor 0.01); positions likelihood on the true multiple images at 0.3\"; ExternalShear at library-default priors. 10 free parameters.",
+  "model_variant": "fixed",
+  "n_batch": 20,
+  "n_live": 150,
+  "output_path": "output/autolens/samplers/multi_dataset/delaunay/hst/fixed/nautilus_live150/jax_gpu_dense_fp64/seed_0",
+  "pilot": false,
+  "pilot_max_calls": null,
+  "pipeline": "search",
+  "positions_threshold": 0.3,
+  "posterior": {
+    "centre_0": {
+      "lower_1": 0.00037514596036611,
+      "median": 0.00046791939709446686,
+      "sigma": 9.260020590698848e-05,
+      "upper_1": 0.000560346372180087
+    },
+    "centre_1": {
+      "lower_1": 4.7421475382623524e-05,
+      "median": 0.0002847612551417004,
+      "sigma": 0.0002707793639012968,
+      "upper_1": 0.0005889802031852171
+    },
+    "einstein_radius": {
+      "lower_1": 1.5975470371396572,
+      "median": 1.6019765331009714,
+      "sigma": 0.0029082601964115495,
+      "upper_1": 1.6033635575324803
+    },
+    "ell_comps_0": {
+      "lower_1": 0.050418877363124386,
+      "median": 0.05229142810042394,
+      "sigma": 0.0013438530132848445,
+      "upper_1": 0.053106583389694074
+    },
+    "ell_comps_1": {
+      "lower_1": -0.0006145992219292254,
+      "median": -0.0003626906923308377,
+      "sigma": 0.00019060427468864697,
+      "upper_1": -0.00023339067255193148
+    },
+    "gamma_1": {
+      "lower_1": 0.04824864637763908,
+      "median": 0.05103927371381448,
+      "sigma": 0.0018604766508735875,
+      "upper_1": 0.051969599679386254
+    },
+    "gamma_2": {
+      "lower_1": 0.04901606606540033,
+      "median": 0.04978637797918473,
+      "sigma": 0.0005603775465600376,
+      "upper_1": 0.0501368211585204
+    },
+    "grid_offset_0": {
+      "lower_1": 0.00013438083680694757,
+      "median": 0.0002054317290612032,
+      "sigma": 7.628316246900253e-05,
+      "upper_1": 0.0002869471617449526
+    },
+    "grid_offset_1": {
+      "lower_1": -0.0005767214598347361,
+      "median": -0.0003708597890892142,
+      "sigma": 0.00019576862026154398,
+      "upper_1": -0.0001851842193116482
+    },
+    "shear_magnitude": {
+      "lower_1": 0.06878258911748522,
+      "median": 0.07132716842722508,
+      "sigma": 0.0017155056964982957,
+      "upper_1": 0.07221360051048181
+    },
+    "slope": {
+      "lower_1": 1.9666155931836191,
+      "median": 2.022869207778683,
+      "sigma": 0.037207718761539166,
+      "upper_1": 2.0410310307066974
+    }
+  },
+  "precision": "fp64",
+  "preparation_s": null,
+  "preparation_s_reason": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+  "prior_policy": "fixed-problem",
+  "rect_mesh": "bilinear",
+  "regularization": "adapt_split",
+  "regularization_fixed": [
+    {
+      "inner_coefficient": 3.52619e-05,
+      "outer_coefficient": 24.3443,
+      "signal_scale": 0.089753
+    },
+    {
+      "inner_coefficient": 0.000356633,
+      "outer_coefficient": 53.0667,
+      "signal_scale": 0.108253
+    }
+  ],
+  "release_pin": "2026.12.1.1",
+  "sampler": "nautilus",
+  "schema_version": 2,
+  "search_settings": {
+    "f_live": 0.01,
+    "n_batch": 20,
+    "n_eff": 500,
+    "n_like_max": "inf",
+    "n_live": 150,
+    "number_of_cores": 1,
+    "seed": 0
+  },
+  "seed": 0,
+  "settings_source": "Nautilus: the family's SLaM stage settings (mass_total[1] or modeling[1]); af.NSS: library defaults, checkpoint_interval 20 (autolens_inference#81)",
+  "slurm_array_job_id": "421672",
+  "slurm_array_task_id": "15",
+  "slurm_job_id": "421672_15",
+  "status": "complete",
+  "target": "hst/multi_dataset_delaunay_fixed/seed0",
+  "test_mode": false,
+  "timing_definitions": {
+    "initialization_s": "Sampler initialization (and JAX compilation) is inside total_s, not timed apart",
+    "preparation_s": "Not applicable: a single search on the simulated dataset, no prerequisite fits",
+    "sampling_s": "wall_s: the sampler's own clock (samples_info time)",
+    "total_s": "total_wall_s: elapsed search.fit call, from a fresh process (compilation included); excludes dataset loading, simulation and model construction"
+  },
+  "total_wall_s": 6353.755254861899,
+  "transformer": null,
+  "truth_delta_sigma": {
+    "centre_0": 5.053114002407993,
+    "centre_1": 1.0516357341230043,
+    "einstein_radius": 0.679627326127887,
+    "ell_comps_0": -0.2531161098586394,
+    "ell_comps_1": -1.9028465805570098,
+    "gamma_1": 0.5586061579039375,
+    "gamma_2": -0.3812108856370511,
+    "grid_offset_0": 2.6930153707861795,
+    "grid_offset_1": -1.894378111230242,
+    "shear_magnitude": 0.35936360329710265,
+    "slope": 0.6146361169103061
+  },
+  "truths": {
+    "centre_0": 0.0,
+    "centre_1": 0.0,
+    "einstein_radius": 1.6,
+    "ell_comps_0": 0.05263157894736841,
+    "ell_comps_1": 3.2227547345982974e-18,
+    "gamma_1": 0.05,
+    "gamma_2": 0.05,
+    "grid_offset_0": 0.0,
+    "grid_offset_1": 0.0,
+    "shear_magnitude": 0.07071067811865475,
+    "slope": 2.0
+  },
+  "use_jax": true,
+  "variant": "delaunay",
+  "version": "2026.8.17.1",
+  "wall_s": 6185.363545417786,
+  "work": {
+    "definitions": {
+      "effective_sample_size": "No common posterior ESS estimator instrumented",
+      "gradient_evaluations": "Neither Nautilus nor af.NSS evaluates a gradient",
+      "iterations": "Not instrumented: sampler-native iterations are not a common work unit",
+      "likelihood_evaluations": "samples_info total_samples: Nautilus n_like (every likelihood call, rejected and accepted, exploration included); af.NSS evals (every forward likelihood call of the initial draws and the slice-sampling steps)",
+      "retained_samples": "Length of PyAutoFit's returned sample list"
+    },
+    "effective_sample_size": null,
+    "effective_sample_size_reason": "No common posterior ESS estimator instrumented",
+    "gradient_evaluations": 0,
+    "iterations": null,
+    "iterations_reason": "Not instrumented: sampler-native iterations are not a common work unit",
+    "likelihood_evaluations": 83840,
+    "retained_samples": 83503
+  }
+}

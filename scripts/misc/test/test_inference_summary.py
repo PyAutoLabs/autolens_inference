@@ -290,5 +290,15 @@ def test_acceptance_rulings_cover_only_the_ruled_fixed_rows():
         assert (r["likelihood"]["dataset_type"], r["likelihood"]["variant"]) in {
             ("cluster", "image_plane"),
             ("cluster", "source_plane"),
+            ("group", "delaunay"),
+            ("group", "rectangular"),
+            ("imaging", "delaunay_nn"),
+            ("imaging", "rectangular"),
+            ("multi_galaxy", "delaunay"),
             ("multi_galaxy", "mge"),
+            ("multi_galaxy", "rectangular"),
         }
+    # Phase 2b (#83): six ruled setups x 2 samplers x 3 seeds, less the one af.NSS run
+    # (imaging/rectangular seed 2) whose max log L stays below the truth's.
+    ruled_2b = [r for r in accepted if r["scientific"]["reason"] == summary._RULING_2026_12_22]
+    assert len(ruled_2b) == 35
