@@ -38,6 +38,8 @@ REFERENCE_SETUPS = (
     # autolens_profiling#544 phase 2: the pixelized pair on the same dataset.
     ("multi_galaxy_hard", "delaunay", "hst", "HST Delaunay multi-galaxy hard (N=35) search"),
     ("multi_galaxy_hard", "rectangular", "hst", "HST rectangular multi-galaxy hard (N=37) search"),
+    # autolens_inference#91: one joint inversion of four exposures (joint-inversion 4c).
+    ("multi_dataset", "delaunay_joint", "euclid", "Euclid Delaunay joint multi-dataset SLaM"),
 )
 #: ``dataset_type`` -> the dataset class its records carry (``Family.data_class``: the
 #: ``dataset/<class>/`` directory), where the two differ. A setup's ``dataset_family`` is

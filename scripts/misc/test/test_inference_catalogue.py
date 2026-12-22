@@ -251,6 +251,7 @@ def _families():
         "_group",
         "_multi_galaxy",
         "_multi_dataset",
+        "_multi_dataset_joint",
         "_imaging_mge",
         "_interferometer",
     )

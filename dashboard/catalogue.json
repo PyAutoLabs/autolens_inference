@@ -233443,6 +233443,15 @@
       "model_family": "rectangular",
       "reference_record_id": null,
       "reference_record_id_reason": "No explicitly accepted current baseline with frozen model/prior identities"
+    },
+    {
+      "dataset_family": "multi_dataset",
+      "id": "multi_dataset/delaunay_joint/euclid",
+      "instrument": "euclid",
+      "label": "Euclid Delaunay joint multi-dataset SLaM",
+      "model_family": "delaunay_joint",
+      "reference_record_id": null,
+      "reference_record_id_reason": "No explicitly accepted current baseline with frozen model/prior identities"
     }
   ],
   "source_commit": "40fd3af77bb5134991b8d47da54524e7dac1829f",
