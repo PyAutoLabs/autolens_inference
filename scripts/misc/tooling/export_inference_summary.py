@@ -271,6 +271,14 @@ _RULING_2026_12_10 = (
     "samplers), not the search"
 )
 
+#: Human acceptance ruling of 2026-12-22 (autolens_inference#83). imaging/delaunay/hst and
+#: multi_dataset/delaunay/hst are deliberately not ruled: their repeat runs settle on
+#: different mass solutions (ln Z spreads of 38 and 67), so they stay ``not_assessed``.
+_RULING_2026_12_22 = (
+    "human ruling 2026-12-22 (autolens_inference#83): accepted on fit quality; the max "
+    "log likelihood reaches the truth's and the accepted runs of both samplers agree on the fit"
+)
+
 #: Declared acceptance rulings. The exporter computes no acceptance verdict: a
 #: ruled setup's run is ``accepted`` only when it completed and its max log
 #: likelihood reaches the log likelihood at the truth (the fit-quality criterion of
@@ -279,7 +287,13 @@ _RULING_2026_12_10 = (
 ACCEPTANCE_RULINGS = {
     ("cluster", "image_plane", "simple"): _RULING_2026_12_10,
     ("cluster", "source_plane", "simple"): _RULING_2026_12_10,
+    ("group", "delaunay", "euclid"): _RULING_2026_12_22,
+    ("group", "rectangular", "euclid"): _RULING_2026_12_22,
+    ("imaging", "delaunay_nn", "hst"): _RULING_2026_12_22,
+    ("imaging", "rectangular", "hst"): _RULING_2026_12_22,
+    ("multi_galaxy", "delaunay", "hst"): _RULING_2026_12_22,
     ("multi_galaxy", "mge", "hst"): _RULING_2026_12_10,
+    ("multi_galaxy", "rectangular", "hst"): _RULING_2026_12_22,
 }
 
 

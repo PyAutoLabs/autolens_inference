@@ -229,3 +229,9 @@ jobs:
               weak/isothermal; do
             python scripts/$leaf/samplers/fixed_search.py --sampler nss
           done
+          # autolens_inference#83: the pixelized fixed problems (Insight phase 2b).
+          for leaf in interferometer/delaunay interferometer/rectangular imaging/rectangular \
+              imaging/delaunay_nn imaging/delaunay multi_dataset/delaunay group/rectangular \
+              group/delaunay multi_galaxy/rectangular multi_galaxy/delaunay; do
+            python scripts/$leaf/samplers/fixed_search.py --sampler nss
+          done

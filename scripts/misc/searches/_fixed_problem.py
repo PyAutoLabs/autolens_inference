@@ -39,6 +39,24 @@ That gives 12 free parameters for imaging and interferometer, 14 for group and 1
 multi_galaxy: the free-parameter counts of the committed ``mass_total[1]`` rows. The Nautilus
 settings are ``mass_total[1]``'s (``n_live`` 150, 250 for multi_galaxy; ``n_batch`` 20).
 
+The pixelized problems (phase 2b, autolens_inference#83)
+-------------------------------------------------------
+
+:data:`PIXELIZED_PROBLEMS` adds the ten pixelized setups (imaging delaunay / delaunay_nn /
+rectangular, interferometer delaunay / rectangular, multi_dataset delaunay, group and
+multi_galaxy delaunay / rectangular). Each is the same ``mass_total[1]`` model as its MGE
+sibling above (PowerLaw + ExternalShear, the fixed lens-light MGE; multi_dataset shares one lens
+across its two datasets and frees dataset 1's grid offset), with the source a **fixed**
+pixelization instead of the MGE: the SLaM leaf's mesh, its regularization (and a rectangular
+mesh's weights) fixed to the setup's committed ``source_pix[2]`` posterior medians
+(:class:`Pixelized`), so the source adds no free parameter. With no earlier stage to supply an
+adapt image, every problem takes the **truth's** (:func:`truth_adapt_image`, the noiseless
+lensed source, S/N-capped as the chain caps it, :func:`capped_adapt_image`), the Delaunay vertices its Hilbert draw, the pixelization
+over-sampling the chain's adaptive map from its S/N, and a positions likelihood on the true
+multiple images (:func:`prepare_pixelized`). Free parameters: 8 (imaging, interferometer),
+10 (multi_dataset, group), 14 (multi_galaxy). Nautilus at ``mass_total[1]``'s ``n_live``
+(150; group/delaunay 200; multi_galaxy 250), ``n_batch`` 20; af.NSS ``chunk_size`` 20.
+
 The samplers
 ------------
 
@@ -130,6 +148,32 @@ LENS_CENTRE_SIGMA = 0.1
 
 
 @dataclass(frozen=True)
+class Pixelized:
+    """The fixed source pixelization of one pixelized problem (Insight phase 2b, #83).
+
+    ``mesh`` / ``mesh_pixels`` are the SLaM leaf's (``slam._runner.mesh_models``: Delaunay or
+    DelaunayNN on 1250 Hilbert vertices plus the 30 zeroed edge points under ``AdaptSplit``, or
+    the bilinear rectangular adapt-image mesh under ``Adapt``). ``regularization`` holds the
+    FIXED ``(inner_coefficient, outer_coefficient, signal_scale)``, one triple per dataset;
+    ``mesh_weights`` the rectangular mesh's fixed ``(weight_power, weight_floor)``. Both are the
+    posterior medians of the setup's committed SLaM ``source_pix[2]`` row (``provenance``).
+    ``adapt_source`` names the truth adapt image (:func:`truth_adapt_image`):
+    ``lensed_source`` reads the simulator's noiseless ``lensed_source.fits``; ``truth_tracer``
+    images the stored true tracer's source plane (group and multi_galaxy write no such file).
+    """
+
+    mesh: str
+    mesh_pixels: int
+    regularization: tuple[tuple[float, float, float], ...]
+    adapt_source: str
+    provenance: str
+    mesh_weights: tuple[float, float] | None = None
+    #: Whether the pixelization over-sampling is the SLaM chain's adaptive map (sub-size 4 where
+    #: the source S/N exceeds 3.0, else 2); multi_dataset keeps the uniform default as its chain.
+    adaptive_over_sampling: bool = True
+
+
+@dataclass(frozen=True)
 class Problem:
     """One fixed comparison problem: a setup, its family's dataset and a fixed model."""
 
@@ -153,6 +197,12 @@ class Problem:
     #: interferometer likelihood holds every visibility per particle, so its 200-point vmap
     #: exhausts memory (killed at >36 GB on the laptop pilot); chunking changes batching only.
     nss_chunk_size: int | None = None
+    #: The fixed source pixelization of a pixelized problem (phase 2b, :class:`Pixelized`);
+    #: ``None`` for the parametric problems of phase 2a.
+    pixelized: Pixelized | None = None
+    #: The dataset folder below ``dataset/`` when it is not ``<family data class>/<instrument>``
+    #: (multi_dataset fits the hst imaging dataset).
+    dataset_dir: str | None = None
 
     @property
     def setup(self) -> str:
@@ -267,7 +317,11 @@ def truth_from(path: str, galaxies: dict, shear) -> float:
     ``PowerLaw``'s slope against an ``Isothermal`` truth is 2.0 (``Isothermal.slope``).
     """
     parts = path.split(".")
+    if parts[0].isdigit():  # a factor graph's global model prefixes the factor index
+        parts = parts[1:]
     leaf = parts[-1]
+    if leaf.startswith("grid_offset"):  # a DatasetModel offset: every dataset shares one frame
+        return 0.0
     if "shear" in parts:
         return 0.0 if shear is None else float(getattr(shear, leaf))
     if parts[0] == "galaxies":
@@ -305,6 +359,25 @@ def _source_mge(al, mask_radius, **kwargs):
     )
 
 
+def _source_or(context, parametric: Callable):
+    """The source galaxy: the fixed pixelized source :func:`prepare_pixelized` put on the
+    context (phase 2b), else the family's parametric MGE source (phase 2a)."""
+    pix = getattr(context, "pix", None)
+    return pix.sources[0] if pix is not None else parametric()
+
+
+def _pix_analysis_kwargs(context, index: int = 0) -> dict:
+    """The truth adapt images and fixed positions likelihood of a pixelized problem (``{}``
+    for a parametric one)."""
+    pix = getattr(context, "pix", None)
+    if pix is None:
+        return {}
+    return {
+        "adapt_images": pix.adapt_images[index],
+        "positions_likelihood_list": [pix.positions_likelihood],
+    }
+
+
 def build_imaging(leg, context):
     af, al = leg.af, leg.al
     (lens,), _, _ = _tracer_truth(leg)
@@ -324,17 +397,23 @@ def build_imaging(leg, context):
                 disk=None,
                 mass=power_law(af, al),
             ),
-            source=af.Model(
-                al.Galaxy,
-                redshift=1.0,
-                bulge=_source_mge(al, context.mask_radius, gaussian_per_basis=1),
-                disk=None,
+            source=_source_or(
+                context,
+                lambda: af.Model(
+                    al.Galaxy,
+                    redshift=1.0,
+                    bulge=_source_mge(al, context.mask_radius, gaussian_per_basis=1),
+                    disk=None,
+                ),
             ),
         ),
         fields=_shear_field(af, al),
     )
     analysis = al.AnalysisImaging(
-        dataset=context.dataset, use_jax=leg.use_jax, settings=context.settings
+        dataset=context.dataset,
+        use_jax=leg.use_jax,
+        settings=context.settings,
+        **_pix_analysis_kwargs(context),
     )
     return model, analysis
 
@@ -349,14 +428,20 @@ def build_interferometer(leg, context):
     model = af.Collection(
         galaxies=af.Collection(
             lens=af.Model(al.Galaxy, redshift=0.5, bulge=None, disk=None, mass=power_law(af, al)),
-            source=af.Model(
-                al.Galaxy, redshift=1.0, bulge=_source_mge(al, context.mask_radius), disk=None
+            source=_source_or(
+                context,
+                lambda: af.Model(
+                    al.Galaxy, redshift=1.0, bulge=_source_mge(al, context.mask_radius), disk=None
+                ),
             ),
         ),
         fields=_shear_field(af, al),
     )
     analysis = al.AnalysisInterferometer(
-        dataset=context.dataset, use_jax=leg.use_jax, settings=context.settings
+        dataset=context.dataset,
+        use_jax=leg.use_jax,
+        settings=context.settings,
+        **_pix_analysis_kwargs(context),
     )
     return model, analysis
 
@@ -397,11 +482,14 @@ def build_multi_galaxy(leg, context):
     model = af.Collection(
         galaxies=af.Collection(
             **lenses,
-            source=af.Model(al.Galaxy, redshift=1.0, bulge=_source_mge(al, spec.mask_radius)),
+            source=_source_or(
+                context,
+                lambda: af.Model(al.Galaxy, redshift=1.0, bulge=_source_mge(al, spec.mask_radius)),
+            ),
         ),
         fields=_shear_field(af, al),
     )
-    return model, analysis(leg, context)
+    return model, analysis(leg, context, **_pix_analysis_kwargs(context))
 
 
 def truths_multi_galaxy(leg, context, model):
@@ -459,16 +547,19 @@ def build_group(leg, context):
     model = af.Collection(
         galaxies=af.Collection(
             **lenses,
-            source=af.Model(
-                al.Galaxy,
-                redshift=1.0,
-                bulge=_source_mge(al, spec.mask_radius, gaussian_per_basis=1, sigma_min=0.0001),
+            source=_source_or(
+                context,
+                lambda: af.Model(
+                    al.Galaxy,
+                    redshift=1.0,
+                    bulge=_source_mge(al, spec.mask_radius, gaussian_per_basis=1, sigma_min=0.0001),
+                ),
             ),
         ),
         fields=_shear_field(af, al),
         extra_galaxies=af.Collection(extras),
     )
-    return model, analysis(leg, context)
+    return model, analysis(leg, context, **_pix_analysis_kwargs(context))
 
 
 def truths_group(leg, context, model):
@@ -477,6 +568,263 @@ def truths_group(leg, context, model):
     galaxies = {f"lens_{i}": g for i, g in enumerate(lenses[:n_main])}
     galaxies.update({f"extra_galaxies.{i}": g for i, g in enumerate(lenses[n_main:])})
     return path_truths(model, {**galaxies, "source": source}, shear)
+
+
+# ---- the ten pixelized setups (phase 2b): mass_total[1] on a fixed pixelized source --------
+
+#: The galaxy-name key of the source in an ``AdaptImages`` dict.
+SOURCE_NAME = "('galaxies', 'source')"
+#: Threshold (arcsec) of the fixed positions likelihood on the true multiple images, the
+#: datacube family's (``slam._datacube.POSITIONS_THRESHOLD``), which also has no earlier stage
+#: to solve one from.
+POSITIONS_THRESHOLD = 0.3
+#: Pixelization over-sampling of the SLaM chain (``slam._runner``): sub-size 4 where the
+#: source S/N exceeds this, else 2.
+OVER_SAMPLE_SNR_THRESHOLD = 3.0
+
+
+def _dataset_path(leg) -> Path:
+    return Path(leg.dataset_path)
+
+
+def truth_adapt_image(leg, dataset, mask):
+    """The noiseless lensed source on ``mask``: the adapt image of every pixelized problem.
+
+    There is no earlier SLaM stage to supply an adapt image, so every problem takes the truth's:
+    ``lensed_source`` reads the simulator's ``lensed_source.fits`` (imaging: PSF-convolved;
+    interferometer: real space), as ``slam._datacube.load`` does; ``truth_tracer`` images the
+    source plane of the stored ``tracer.json`` on the simulator's over-sampled grid and
+    convolves it with the dataset's PSF (``simulators/imaging.py``'s recipe), for the group and
+    multi_galaxy simulators, which write no such file. The image is noiseless, so it is
+    deterministic and identical for every sampler and seed; :func:`capped_adapt_image` then caps
+    it as the SLaM chain caps its adapt image.
+    """
+    import numpy as np
+
+    al = leg.al
+    source = leg.problem.pixelized.adapt_source
+    path = _dataset_path(leg)
+    if source == "lensed_source":
+        image = al.Array2D.from_fits(
+            file_path=path / "lensed_source.fits", pixel_scales=mask.pixel_scales
+        )
+        return image.apply_mask(mask=mask)
+    if source != "truth_tracer":
+        raise ValueError(f"unknown adapt-image source {source!r}")
+    from simulators._galaxy_group import SPECS
+
+    spec = SPECS[leg.problem.dataset_type]
+    tracer = al.from_json(file_path=str(path / "tracer.json"))
+    grid = al.Grid2D.uniform(shape_native=mask.shape_native, pixel_scales=mask.pixel_scales)
+    grid = grid.apply_over_sampling(
+        over_sample_size=al.util.over_sample.over_sample_size_via_radial_bins_from(
+            grid=grid,
+            sub_size_list=list(spec.simulate_sub_size_list),
+            radial_list=list(spec.lp_radial_list),
+            centre_list=spec.centres,
+        )
+    )
+    unblurred = tracer.image_2d_list_from(grid=grid)[-1]
+    image = dataset.psf.convolved_image_from(image=unblurred, blurring_image=None)
+    native = al.Array2D.no_mask(values=np.asarray(image.native), pixel_scales=mask.pixel_scales)
+    return native.apply_mask(mask=mask)
+
+
+def capped_adapt_image(leg, dataset, image):
+    """The SLaM chain's S/N-capped adapt image, of the noiseless ``image``.
+
+    Imaging (``slam._runner._adapt_images``): the source S/N map (here the noiseless image over
+    the noise map) capped at ``ADAPT_IMAGE_SNR_CAP`` (3.0). Interferometer
+    (``slam._interferometer.capped_source_adapt_image``): the model image clipped at the flux of
+    its S/N 3.0 contour in the dirty image. The SLaM ``source_pix[2]`` coefficients this problem
+    fixes were fitted on that capped image: the uncapped noiseless image puts a rectangular
+    mesh's pixels and the adaptive regularization on the brightest peak alone (laptop check,
+    imaging/rectangular/hst: log L at truth -23087 uncapped, 31463 capped, against the SLaM
+    mass_total[1] maximum 31657).
+    """
+    import numpy as np
+    from slam._runner import ADAPT_IMAGE_SNR_CAP
+
+    if leg.problem.dataset_type == "interferometer":
+        from slam._interferometer import capped_source_adapt_image
+
+        return capped_source_adapt_image(dataset, image)
+    snr = np.asarray(image) / np.asarray(dataset.noise_map)
+    return leg.al.Array2D(values=np.minimum(snr, ADAPT_IMAGE_SNR_CAP), mask=dataset.mask)
+
+
+def _fixed_mesh(leg, meshes):
+    """The fixed mesh instance: the SLaM leaf's Delaunay instance, or its rectangular adapt-image
+    mesh with the fixed ``(weight_power, weight_floor)``."""
+    pix = leg.problem.pixelized
+    if meshes.image_mesh is not None:
+        return meshes.mesh
+    from _inference_cli import rect_mesh_classes
+
+    _, image_cls = rect_mesh_classes(leg.cli, al=leg.al)
+    weight_power, weight_floor = pix.mesh_weights
+    return image_cls(shape=meshes.shape, weight_power=weight_power, weight_floor=weight_floor)
+
+
+def prepare_pixelized(leg, context):
+    """Put a pixelized problem's fixed inputs on the family's context (``context.pix``).
+
+    Per dataset: the truth adapt image (:func:`truth_adapt_image`), the Delaunay vertices drawn
+    from it (the SLaM Hilbert recipe, ``slam._interferometer.hilbert_mesh_grid``), and a fixed
+    source ``Pixelization`` instance (no free parameters). One positions likelihood on the true
+    multiple images at :data:`POSITIONS_THRESHOLD`. Where the SLaM chain applies its adaptive
+    pixelization over-sampling (imaging, group, multi_galaxy), the same map is drawn from the
+    truth adapt image's S/N. A parametric problem's context is returned untouched.
+    """
+    import numpy as np
+    from slam._interferometer import hilbert_mesh_grid
+    from slam._runner import _apply_inversion, mesh_models
+
+    pix = leg.problem.pixelized
+    if pix is None:
+        return context
+    af, al = leg.af, leg.al
+    meshes = mesh_models(af, al, leg.cli)
+    multi = hasattr(context, "datasets")
+    datasets = list(context.datasets) if multi else [context.dataset]
+    if len(pix.regularization) != len(datasets):
+        raise ValueError(
+            f"{leg.problem.setup}: {len(pix.regularization)} regularizations for "
+            f"{len(datasets)} datasets"
+        )
+    interferometer = leg.problem.dataset_type == "interferometer"
+    if multi:
+        from slam._multi_dataset import DATASET_SCALES, MASK_RADIUS
+
+        mask_radius, scales = MASK_RADIUS, DATASET_SCALES
+    else:
+        mask_radius, scales = context.mask_radius, (1.0,)
+
+    mask = datasets[0].real_space_mask if interferometer else datasets[0].mask
+    base = truth_adapt_image(leg, datasets[0], mask)
+
+    if pix.adaptive_over_sampling and not interferometer:
+        over_sample = al.Array2D(
+            values=np.where(
+                np.asarray(base) / np.asarray(datasets[0].noise_map) > OVER_SAMPLE_SNR_THRESHOLD,
+                4,
+                2,
+            ),
+            mask=mask,
+        )
+        lp = getattr(context, "over_sample_size_lp", None)
+        dataset = datasets[0].apply_over_sampling(
+            over_sample_size_lp=lp, over_sample_size_pixelization=over_sample
+        )
+        datasets = [_apply_inversion(dataset, leg.cli.backend, leg.cli.inversion)]
+        context.dataset = datasets[0]
+
+    mesh = _fixed_mesh(leg, meshes)
+    adapt_images, sources = [], []
+    for dataset, scale, coefficients in zip(datasets, scales, pix.regularization):
+        image = capped_adapt_image(leg, dataset, base * scale)
+        # The SLaM recipe draws the vertices from the same capped image (_runner._adapt_images);
+        # every dataset of multi_dataset has the same S/N, so the same vertices.
+        grid = (
+            hilbert_mesh_grid(al, meshes, mask, mask_radius, image)
+            if meshes.image_mesh is not None
+            else None
+        )
+        adapt_images.append(
+            al.AdaptImages(
+                galaxy_name_image_dict={SOURCE_NAME: image},
+                galaxy_name_image_plane_mesh_grid_dict=(
+                    {SOURCE_NAME: grid} if grid is not None else None
+                ),
+            )
+        )
+        regularization = meshes.regularization(*coefficients)
+        sources.append(
+            af.Model(
+                al.Galaxy,
+                redshift=1.0,
+                pixelization=al.Pixelization(mesh=mesh, regularization=regularization),
+            )
+        )
+    positions = getattr(context, "positions", None)
+    if positions is None:
+        positions = al.Grid2DIrregular(
+            al.from_json(file_path=str(_dataset_path(leg) / "positions.json"))
+        )
+    context.pix = SimpleNamespace(
+        adapt_images=adapt_images,
+        sources=sources,
+        meshes=meshes,
+        positions_likelihood=al.PositionsLH(positions=positions, threshold=POSITIONS_THRESHOLD),
+    )
+    return context
+
+
+def pixelized_fields(leg, context) -> dict:
+    """The row's record of the fixed pixelization: the SLaM rows' mesh fields
+    (``slam._runner.mesh_fields``, which the exporter's size comparison reads) plus the fixed
+    coefficients, the adapt-image source and the positions threshold."""
+    from slam._runner import mesh_fields
+
+    pix = leg.problem.pixelized
+    names = ("inner_coefficient", "outer_coefficient", "signal_scale")
+    return {
+        **mesh_fields(leg.cli, context.pix.meshes),
+        "regularization_fixed": [dict(zip(names, c)) for c in pix.regularization],
+        "mesh_weights_fixed": (
+            dict(zip(("weight_power", "weight_floor"), pix.mesh_weights))
+            if pix.mesh_weights
+            else None
+        ),
+        "fixed_coefficients_source": pix.provenance,
+        "adapt_image": {
+            "source": pix.adapt_source,
+            "capped": "slam S/N 3.0 (imaging: S/N map capped; interferometer: dirty-image "
+            "S/N 3.0 contour flux)",
+            "adaptive_over_sampling": pix.adaptive_over_sampling,
+        },
+        "positions_threshold": POSITIONS_THRESHOLD,
+    }
+
+
+def build_multi_dataset(leg, context):
+    """multi_dataset ``mass_total[1]``: one PowerLaw lens and one shear shared by the two hst
+    datasets (scales 1.0 and 0.5), the lens light the fixed MGE of 2a's imaging problem, a
+    ``DatasetModel`` per dataset (the second's grid offset free in +-1"), each dataset its own
+    fixed pixelized source; one ``AnalysisImaging`` per dataset in a factor graph."""
+    af, al = leg.af, leg.al
+    from slam._multi_dataset import MASK_RADIUS, dataset_models
+
+    (lens,), _, _ = _tracer_truth(leg)
+    mass = power_law(af, al)
+    fields = _shear_field(af, al)
+    bulge = fixed_mge(
+        al,
+        MASK_RADIUS,
+        total_gaussians=20,
+        gaussian_per_basis=1,
+        sigma_min=context.datasets[0].pixel_scales[0] / 10.0,
+        light=lens.bulge,
+    )
+    factors = []
+    for i, (dataset, dataset_model) in enumerate(zip(context.datasets, dataset_models(af, al))):
+        model = af.Collection(
+            galaxies=af.Collection(
+                lens=af.Model(al.Galaxy, redshift=0.5, bulge=bulge, disk=None, mass=mass),
+                source=context.pix.sources[i],
+            ),
+            dataset_model=dataset_model,
+            fields=fields,
+        )
+        analysis = al.AnalysisImaging(
+            dataset=dataset,
+            use_jax=leg.use_jax,
+            settings=context.settings,
+            **_pix_analysis_kwargs(context, i),
+        )
+        factors.append(af.AnalysisFactor(prior_model=model, analysis=analysis))
+    graph = af.FactorGraphModel(*factors, use_jax=leg.use_jax)
+    return graph.global_prior_model, graph
 
 
 _FIXED_LIGHT = (
@@ -643,6 +991,329 @@ PROBLEMS = {
 }
 
 
+# ---- phase 2b: the ten pixelized setups --------------------------------------------------
+
+
+def _provenance(setup: str, config: str) -> str:
+    """Where a pixelized problem's fixed coefficients were read (once, by hand). The rows hold
+    each parameter's marginal posterior, not the max-likelihood instance, so the median it is."""
+    return (
+        f"results/{setup}/validation/default/{config}/seed_0/stages.json: source_pix[2] "
+        "posterior medians"
+    )
+
+
+_PIX = (
+    "mass_total[1] of the {chain} SLaM chain without chaining: {mass}; {light}the source a FIXED "
+    "pixelization ({mesh}, coefficients fixed to the SLaM source_pix[2] posterior medians), its "
+    "adapt image the simulator's noiseless lensed source, S/N-capped at 3.0 as the chain caps "
+    "it{vertices}; positions "
+    'likelihood on the true multiple images at 0.3"; ExternalShear at library-default priors. '
+    "{n} free parameters."
+)
+_DELAUNAY = "Delaunay, 1250 vertices + 30 zeroed edge points, areas_factor 0.5, AdaptSplit"
+_DELAUNAY_NN = "DelaunayNN, 1250 vertices + 30 zeroed edge points, areas_factor 0.5, AdaptSplit"
+_RECT = "RectangularBilinearAdaptImage {n}x{n} under Adapt"
+_HILBERT = ", the vertices its Hilbert draw (weight power 3.5, floor 0.01)"
+_POWER_LAW = "a PowerLaw with library-default priors"
+_IMAGING_LIGHT = _FIXED_LIGHT
+_GROUP_MASS = (
+    "the main lens a PowerLaw (library-default priors, sigma 0.1 Gaussian centre on its observed "
+    "position), each extra galaxy a dPIEMassSph with free sigma U(0, 300)"
+)
+_MULTI_GALAXY_MASS = (
+    "two PowerLaw deflectors (library-default priors, sigma 0.1 Gaussian centres on the observed "
+    "positions, Einstein radius U(0, 3))"
+)
+_IMAGING_CONFIG = "jax_gpu_dense_fp64"
+_INTERFEROMETER_CONFIG = "jax_gpu_sparse_fp64_wtilde"
+
+
+def _pixelized(
+    dataset_type,
+    variant,
+    instrument,
+    family,
+    build,
+    truths,
+    *,
+    figure,
+    inversion,
+    transformer,
+    n_live,
+    mesh,
+    mesh_pixels,
+    regularization,
+    adapt_source,
+    chain,
+    mass,
+    light,
+    n,
+    mesh_weights=None,
+    adaptive_over_sampling=True,
+    dataset_dir=None,
+):
+    setup = f"{dataset_type}/{variant}/{instrument}"
+    config = _INTERFEROMETER_CONFIG if transformer else _IMAGING_CONFIG
+    if mesh == "rect":
+        mesh_text = _RECT.format(n=mesh_pixels)
+    else:
+        mesh_text = _DELAUNAY_NN if mesh == "delaunay_nn" else _DELAUNAY
+    return Problem(
+        dataset_type,
+        variant,
+        instrument,
+        family,
+        build,
+        truths,
+        figure,
+        inversion,
+        transformer,
+        n_live,
+        20,
+        _PIX.format(
+            chain=chain,
+            mass=mass,
+            light=light,
+            mesh=mesh_text,
+            vertices="" if mesh == "rect" else _HILBERT,
+            n=n,
+        ),
+        # Pixelized likelihoods hold the inversion per particle: a 200-point vmap is the
+        # memory risk the 2a interferometer and multi-galaxy-hard-pixelized runs hit.
+        nss_chunk_size=20,
+        pixelized=Pixelized(
+            mesh=mesh,
+            mesh_pixels=mesh_pixels,
+            regularization=regularization,
+            adapt_source=adapt_source,
+            provenance=_provenance(setup, config),
+            mesh_weights=mesh_weights,
+            adaptive_over_sampling=adaptive_over_sampling,
+        ),
+        dataset_dir=dataset_dir,
+    )
+
+
+#: In array order: wave 1 (imaging, interferometer, multi_dataset), then wave 2 (group,
+#: multi_galaxy). Every coefficient below is a posterior median of the setup's committed SLaM
+#: ``source_pix[2]`` row (jax_gpu config, seed 0; :func:`_provenance`).
+PIXELIZED_PROBLEMS = (
+    _pixelized(
+        "interferometer",
+        "delaunay",
+        "sma",
+        _family("_interferometer", "DELAUNAY"),
+        build_interferometer,
+        truths_single_lens,
+        figure="interferometer",
+        inversion="sparse",
+        transformer="wtilde",
+        n_live=150,
+        mesh="delaunay",
+        mesh_pixels=1250,
+        # inner, outer, signal_scale; the SMA chain's source is barely detected (source_lp[1]
+        # max log L -3148.6), so this posterior is close to its prior.
+        regularization=((50286.5, 9.20438, 0.556076),),
+        adapt_source="lensed_source",
+        chain="interferometer delaunay",
+        mass=_POWER_LAW + " (no lens light)",
+        light="",
+        n=8,
+    ),
+    _pixelized(
+        "interferometer",
+        "rectangular",
+        "sma",
+        _family("_interferometer", "RECTANGULAR"),
+        build_interferometer,
+        truths_single_lens,
+        figure="interferometer",
+        inversion="sparse",
+        transformer="wtilde",
+        n_live=150,
+        mesh="rect",
+        mesh_pixels=35,
+        regularization=((8003.1, 9475.22, 0.485619),),
+        mesh_weights=(5.24317, 0.00431116),
+        adapt_source="lensed_source",
+        chain="interferometer rectangular",
+        mass=_POWER_LAW + " (no lens light)",
+        light="",
+        n=8,
+    ),
+    _pixelized(
+        "imaging",
+        "rectangular",
+        "hst",
+        _family("_imaging_mge", "FAMILY"),
+        build_imaging,
+        truths_single_lens,
+        figure="imaging",
+        inversion="dense",
+        transformer=None,
+        n_live=150,
+        mesh="rect",
+        mesh_pixels=28,
+        regularization=((4.63303e-05, 91.133, 0.0436234),),
+        mesh_weights=(1.09617, 0.00259101),
+        adapt_source="lensed_source",
+        chain="imaging rectangular",
+        mass=_POWER_LAW,
+        light=_IMAGING_LIGHT,
+        n=8,
+    ),
+    _pixelized(
+        "imaging",
+        "delaunay_nn",
+        "hst",
+        _family("_imaging_mge", "FAMILY"),
+        build_imaging,
+        truths_single_lens,
+        figure="imaging",
+        inversion="dense",
+        transformer=None,
+        n_live=150,
+        mesh="delaunay_nn",
+        mesh_pixels=1250,
+        regularization=((0.000119444, 35.7504, 0.0806399),),
+        adapt_source="lensed_source",
+        chain="imaging delaunay_nn",
+        mass=_POWER_LAW,
+        light=_IMAGING_LIGHT,
+        n=8,
+    ),
+    _pixelized(
+        "imaging",
+        "delaunay",
+        "hst",
+        _family("_imaging_mge", "FAMILY"),
+        build_imaging,
+        truths_single_lens,
+        figure="imaging",
+        inversion="dense",
+        transformer=None,
+        n_live=150,
+        mesh="delaunay",
+        mesh_pixels=1250,
+        regularization=((8.26616e-05, 76.4847, 0.0411295),),
+        adapt_source="lensed_source",
+        chain="imaging delaunay",
+        mass=_POWER_LAW,
+        light=_IMAGING_LIGHT,
+        n=8,
+    ),
+    _pixelized(
+        "multi_dataset",
+        "delaunay",
+        "hst",
+        _family("_multi_dataset", "FAMILY_DELAUNAY"),
+        build_multi_dataset,
+        truths_single_lens,
+        figure="multi_dataset",
+        inversion="dense",
+        transformer=None,
+        n_live=150,
+        mesh="delaunay",
+        mesh_pixels=1250,
+        # One regularization per dataset (scales 1.0 and 0.5), as the chain fits them.
+        regularization=((3.52619e-05, 24.3443, 0.089753), (0.000356633, 53.0667, 0.108253)),
+        adapt_source="lensed_source",
+        chain="multi_dataset delaunay (two hst datasets, scales 1.0 and 0.5)",
+        mass=_POWER_LAW
+        + " and one shear shared by both datasets, dataset 1's grid offset U(-1, 1)",
+        light=_IMAGING_LIGHT,
+        n=10,
+        # The chain keeps the dataset's uniform pixelization over-sampling (simultaneous.py).
+        adaptive_over_sampling=False,
+        dataset_dir="imaging/hst",
+    ),
+    _pixelized(
+        "group",
+        "rectangular",
+        "euclid",
+        _family("_group", "FAMILY_RECTANGULAR"),
+        build_group,
+        truths_group,
+        figure="imaging",
+        inversion="dense",
+        transformer=None,
+        n_live=150,
+        mesh="rect",
+        mesh_pixels=35,
+        regularization=((0.000442896, 25.0332, 0.220974),),
+        mesh_weights=(0.00337461, 0.00340394),
+        adapt_source="truth_tracer",
+        chain="group rectangular",
+        mass=_GROUP_MASS,
+        light=_FIXED_LIGHT,
+        n=10,
+    ),
+    _pixelized(
+        "group",
+        "delaunay",
+        "euclid",
+        _family("_group", "FAMILY_DELAUNAY"),
+        build_group,
+        truths_group,
+        figure="imaging",
+        inversion="dense",
+        transformer=None,
+        n_live=200,
+        mesh="delaunay",
+        mesh_pixels=1250,
+        regularization=((0.00109235, 27.4641, 0.258989),),
+        adapt_source="truth_tracer",
+        chain="group delaunay",
+        mass=_GROUP_MASS,
+        light=_FIXED_LIGHT,
+        n=10,
+    ),
+    _pixelized(
+        "multi_galaxy",
+        "rectangular",
+        "hst",
+        _family("_multi_galaxy", "FAMILY_RECTANGULAR"),
+        build_multi_galaxy,
+        truths_multi_galaxy,
+        figure="imaging",
+        inversion="dense",
+        transformer=None,
+        n_live=250,
+        mesh="rect",
+        mesh_pixels=35,
+        regularization=((0.0013384, 29.2827, 0.194793),),
+        mesh_weights=(0.00138066, 0.00212947),
+        adapt_source="truth_tracer",
+        chain="multi_galaxy rectangular",
+        mass=_MULTI_GALAXY_MASS,
+        light=_FIXED_LIGHT,
+        n=14,
+    ),
+    _pixelized(
+        "multi_galaxy",
+        "delaunay",
+        "hst",
+        _family("_multi_galaxy", "FAMILY_DELAUNAY"),
+        build_multi_galaxy,
+        truths_multi_galaxy,
+        figure="imaging",
+        inversion="dense",
+        transformer=None,
+        n_live=250,
+        mesh="delaunay",
+        mesh_pixels=1250,
+        regularization=((0.00798517, 55.7178, 0.0820787),),
+        adapt_source="truth_tracer",
+        chain="multi_galaxy delaunay",
+        mass=_MULTI_GALAXY_MASS,
+        light=_FIXED_LIGHT,
+        n=14,
+    ),
+)
+PROBLEMS.update({problem.setup: problem for problem in PIXELIZED_PROBLEMS})
+
+
 # --------------------------------------------------------------------------- the dataset
 
 
@@ -666,25 +1337,29 @@ def open_shim_leg(problem: Problem, af, al, config_name: str, seed: int, *, use_
     the SLaM leg's output tree: the stack, the flags of this setup, the dataset path."""
     family = problem.family()
     fields = parse_config_name(config_name)
+    pix = problem.pixelized
     cli = SimpleNamespace(
         backend=fields.backend,
         inversion=fields.inversion,
         transformer=problem.transformer,
         use_mixed_precision=False,
         memo="off",
-        mesh=None,
-        mesh_pixels=None,
+        mesh=pix.mesh if pix else None,
+        mesh_pixels=pix.mesh_pixels if pix else None,
+        rect_mesh="bilinear",
         config_name=config_name,
         seed=seed,
     )
+    dataset_dir = problem.dataset_dir or f"{family.data_class}/{problem.instrument}"
     return SimpleNamespace(
         af=af,
         al=al,
         cli=cli,
         family=family,
+        problem=problem,
         instrument=problem.instrument,
         dataset_class=family.data_class,
-        dataset_path=ROOT / "dataset" / family.data_class / problem.instrument,
+        dataset_path=ROOT / "dataset" / dataset_dir,
         root=ROOT,
         use_jax=use_jax,
         config_name=config_name,
@@ -705,7 +1380,7 @@ def load_context(leg):
         context = leg.family.load(leg)
     if isinstance(context, int):
         raise SystemExit(context)
-    return context
+    return prepare_pixelized(leg, context)
 
 
 # --------------------------------------------------------------------------- the figure
@@ -714,9 +1389,11 @@ def load_context(leg):
 def draw_fit(fit, image_path: Path, kind: str, solver=None) -> None:
     """Write ``image_path/fit.png`` with the viz producer's plotter (autolens_profiling
     ``_profile_cli._draw_fit``, ported: ``quick_update=True`` always writes ``fit.png``)."""
-    if kind == "imaging":
+    if kind in ("imaging", "multi_dataset"):
         from autolens.imaging.model.plotter import PlotterImaging
 
+        # multi_dataset: the first (reference, scale 1.0) dataset's fit.
+        fit = fit[0] if kind == "multi_dataset" else fit
         PlotterImaging(image_path=image_path).fit_imaging(fit=fit, quick_update=True)
     elif kind == "interferometer":
         from autolens.interferometer.model.plotter import PlotterInterferometer
@@ -754,7 +1431,7 @@ def eager_fit(problem: Problem, af, al, config_name: str, seed: int, instance):
     context = load_context(leg)
     _, analysis = problem.build(leg, context)
     solver = getattr(context, "solver", None)
-    if problem.figure == "cluster":
+    if problem.figure in ("cluster", "multi_dataset"):
         fits = []
         for i, factor in enumerate(analysis.model_factors):
             factor_instance = instance[i] if _indexable(instance) else instance
@@ -1037,6 +1714,8 @@ def run_problem(setup: str, argv=None) -> int:
         "status": "incomplete",
         "output_path": output_dir.relative_to(ROOT).as_posix(),
     }
+    if problem.pixelized is not None:
+        row.update(pixelized_fields(leg, context))
     if revisions_note:
         row["library_revisions_note"] = revisions_note
     if pilot:
