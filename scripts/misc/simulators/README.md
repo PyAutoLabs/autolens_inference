@@ -12,6 +12,7 @@ name is the `dataset_type` that `_inference_cli.auto_simulate_if_missing` invoke
 | [`group.py`](./group.py) | Group-scale imaging at `euclid` (250×250 @ 0.1″/px): one main lens + two dPIE extra galaxies + SersicCore source, over-sampled on every galaxy centre. Writes `extra_galaxies_centres.json` and `simulation.json` beside the FITS. |
 | [`multi_galaxy.py`](./multi_galaxy.py) | Two co-dominant lenses + external shear + a light-only extra galaxy at `hst` (200×200 @ 0.05″/px). |
 | [`multi_dataset_joint.py`](./multi_dataset_joint.py) | Exposures 1-3 of the joint multi-dataset fit at `euclid`: the `imaging/euclid` lens again, each with its own sub-pixel dither, roll, PSF width and noise. Exposure 0 is `imaging/euclid`. Writes no timing summary. |
+| [`multi_dataset_joint_colour.py`](./multi_dataset_joint_colour.py) | The other exposures of the multi-wavelength joint fit at `hst_f160w`: the `imaging/hst` lens in WFC3/IR F160W (0.13″/px), and a second exposure of each band. Exposure 0 is `imaging/hst`. Writes no timing summary. |
 | [`cluster.py`](./cluster.py) | Cluster-scale `simple`: the reviewed gallery fixture profiling fits ([`simple_cluster/`](./simple_cluster/__init__.py): 2 main dPIE galaxies + 10 scaling dPIE members + NFW host; seven positions, z = 1 and 2), copied byte-for-byte, with the per-source JIT `solver.solve` and 1000×1000 `via_tracer_from` still timed. The heaviest (about a minute). `pandora` copies the observed Abell 2744 fixture ([`pandora_cluster/`](./pandora_cluster/__init__.py): 24 positions in seven families, `mass.csv`, 188 members) and times nothing. |
 | [`weak.py`](./weak.py) | Weak-lensing shear catalogue `simple`: 1500 sources around an elliptical isothermal cluster lens. Also holds the weak model (`standard_model`, `truth_vector`). Writes no timing summary (milliseconds). |
 
@@ -43,6 +44,7 @@ python scripts/misc/simulators/point_source.py --instrument simple
 python scripts/misc/simulators/group.py --instrument euclid
 python scripts/misc/simulators/multi_galaxy.py --instrument hst
 python scripts/misc/simulators/multi_dataset_joint.py --instrument euclid
+python scripts/misc/simulators/multi_dataset_joint_colour.py --instrument hst_f160w
 python scripts/misc/simulators/cluster.py --instrument simple
 python scripts/misc/simulators/cluster.py --instrument pandora
 python scripts/misc/simulators/weak.py --instrument simple

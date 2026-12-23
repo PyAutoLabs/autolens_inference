@@ -65,6 +65,15 @@ INSTRUMENTS: dict[str, dict] = {
         "psf_sigma": 0.01,
         "seed": 1,
     },
+    # HST WFC3/IR F160W at its native 0.13 arcsec/px. The second band of the multi-wavelength
+    # joint chain (simulators/multi_dataset_joint_colour.py), whose first is ``hst``.
+    "wfc3_f160w": {
+        "pixel_scale": 0.13,
+        "mask_radius": 3.5,
+        "psf_shape": (11, 11),
+        "psf_sigma": 0.08,
+        "seed": 11,
+    },
 }
 
 
