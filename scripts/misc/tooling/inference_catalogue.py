@@ -40,6 +40,13 @@ REFERENCE_SETUPS = (
     ("multi_galaxy_hard", "rectangular", "hst", "HST rectangular multi-galaxy hard (N=37) search"),
     # autolens_inference#91: one joint inversion of four exposures (joint-inversion 4c).
     ("multi_dataset", "delaunay_joint", "euclid", "Euclid Delaunay joint multi-dataset SLaM"),
+    # autolens_inference#93: two bands linked by a colour regularization (joint-inversion 8c).
+    (
+        "multi_dataset",
+        "delaunay_joint_colour",
+        "hst_f160w",
+        "HST F814W + F160W Delaunay joint multi-wavelength SLaM",
+    ),
 )
 #: ``dataset_type`` -> the dataset class its records carry (``Family.data_class``: the
 #: ``dataset/<class>/`` directory), where the two differ. A setup's ``dataset_family`` is

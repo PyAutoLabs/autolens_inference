@@ -20,6 +20,7 @@ pairs, stage by stage, with the profiling runtime records in `walltime_validatio
 | [`_multi_galaxy.py`](./_multi_galaxy.py) | 4c-2: `multi_galaxy/{rectangular,delaunay,mge}` on `hst`. `multi_galaxy/slam.py`'s five stages on each mesh, and the three-stage MGE analogue; `Family.light_fixed`. |
 | [`_multi_dataset.py`](./_multi_dataset.py) | 4c-2: `multi_dataset/delaunay` on `hst`. `multi_dataset/features/slam/simultaneous.py` without its subhalo stages, a `FactorGraphModel` over the hst dataset and its 0.5-scaled copy; `Family.light_fixed`. |
 | [`_multi_dataset_joint.py`](./_multi_dataset_joint.py) | Joint-inversion 4c: `multi_dataset/delaunay_joint` on `euclid`. The same five stages, each one `AnalysisImagingJoint` over four exposures with fixed shifts and rolls, so every exposure shares one source; `Family.light_fixed`. |
+| [`_multi_dataset_joint_colour.py`](./_multi_dataset_joint_colour.py) | Joint-inversion 8c: `multi_dataset/delaunay_joint_colour` on `hst_f160w`. The same stages for HST F814W and F160W: a source per band on one mesh, linked by a colour regularization; `Family.light_fixed`. |
 
 ## Adding a family
 

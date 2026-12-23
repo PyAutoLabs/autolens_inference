@@ -150,6 +150,7 @@ jobs:
           python scripts/misc/simulators/multi_galaxy.py
           python scripts/misc/simulators/multi_galaxy_hard.py
           python scripts/misc/simulators/multi_dataset_joint.py
+          python scripts/misc/simulators/multi_dataset_joint_colour.py
           python scripts/misc/simulators/cluster.py
           python scripts/misc/simulators/weak.py
           # The SLaM leaf short-circuits in the same place, AFTER argv parsing and
@@ -224,6 +225,9 @@ jobs:
           # autolens_inference#91: the joint inversion of four exposures.
           python scripts/multi_dataset/delaunay_joint/validation/euclid_slam.py \
             --backend numba_cpu --inversion sparse --config-name local_numba_cpu_sparse_fp64
+          # autolens_inference#93: two wavebands with a colour regularization.
+          python scripts/multi_dataset/delaunay_joint_colour/validation/hst_f160w_slam.py \
+            --backend jax_cpu --inversion dense --config-name local_jax_cpu_dense_fp64
           # autolens_profiling#540: the multi_galaxy_hard (N = 40) sampler leaves, after --leg.
           python scripts/multi_galaxy_hard/mge/samplers/nautilus.py --leg ral_cpu_nautilus_live500
           python scripts/multi_galaxy_hard/mge/samplers/nss.py --leg a100_nss_live500

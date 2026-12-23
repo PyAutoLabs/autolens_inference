@@ -70,18 +70,25 @@ class JointContext:
     meshes: object
     cli: object
     stages: dict = field(default_factory=dict)
+    #: The band of every dataset; ``None`` is one band. Several bands
+    #: (``_multi_dataset_joint_colour.py``) each have their own light, source and regularization,
+    #: and a colour regularization links their sources.
+    band_list: list | None = None
 
 
 class ReferenceResult:
-    """The reference exposure of a ``ResultImagingJoint``, as the result of a fit to one dataset.
+    """One exposure of a ``ResultImagingJoint``, the reference by default, as the result of a fit to
+    one dataset.
 
     The chaining, adapt-image and fixed-light helpers read a result whose model and instance hold
     the galaxies directly; a joint result holds them per exposure, under ``datasets``. Every
-    exposure shares the lens and source, so the reference's are the chain's.
+    exposure of a band shares the lens and source, so the reference's are the chain's.
     """
 
-    def __init__(self, result):
-        index = result.analysis.reference_index
+    def __init__(self, result, index: int | None = None):
+        if index is None:
+            index = result.analysis.reference_index
+        self.index = index
         self.joint = result
         self.instance = list(result.instance.datasets)[index]
         self.model = list(result.model.datasets)[index]
@@ -92,8 +99,8 @@ class ReferenceResult:
 
     @cached_property
     def max_log_likelihood_fit(self):
-        """The reference exposure's fit, with the joint solution."""
-        return self.joint.max_log_likelihood_fit.reference_fit
+        """The exposure's fit, with the joint solution."""
+        return self.joint.max_log_likelihood_fit.fit_list[self.index]
 
     @property
     def path_galaxy_tuples(self) -> list:
@@ -109,7 +116,7 @@ class ReferenceResult:
 def load(leg, stages: tuple = ()):
     """The four exposures: masked at 3.5", light-profile over-sampled about the lens (4 / 2 / 2 at
     0.3" / 0.6"), each with this run's inversion path."""
-    al, cli = leg.al, leg.cli
+    cli = leg.cli
     from simulators.multi_dataset_joint import EXPOSURES, dataset_model
 
     from instruments.imaging import INSTRUMENTS
@@ -136,35 +143,55 @@ def load(leg, stages: tuple = ()):
             path, dataset_type=path.parent.name, instrument=INSTRUMENT, workspace_root=leg.root
         )
 
-    datasets = []
-    for index in range(len(EXPOSURES)):
-        folder, suffix = (joint_path, f"_{index}") if index else (reference_path, "")
-        dataset = al.Imaging.from_fits(
-            data_path=folder / f"data{suffix}.fits",
-            noise_map_path=folder / f"noise_map{suffix}.fits",
-            psf_path=folder / f"psf{suffix}.fits",
-            pixel_scales=INSTRUMENTS[INSTRUMENT]["pixel_scale"],
-        )
-        dataset = dataset.apply_mask(
-            mask=al.Mask2D.circular(
-                shape_native=dataset.shape_native,
-                pixel_scales=dataset.pixel_scales,
-                radius=MASK_RADIUS,
-            )
-        )
-        dataset = dataset.apply_over_sampling(
-            over_sample_size_lp=al.util.over_sample.over_sample_size_via_radial_bins_from(
-                grid=dataset.grid,
-                sub_size_list=OVER_SAMPLE_SUB_SIZE_LIST,
-                radial_list=OVER_SAMPLE_RADIAL_LIST,
-                centre_list=[(0.0, 0.0)],
-            )
-        )
-        datasets.append(_apply_inversion(dataset, cli.backend, cli.inversion))
-
-    return JointContext(
+    pixel_scale = INSTRUMENTS[INSTRUMENT]["pixel_scale"]
+    datasets = [
+        load_exposure(leg, joint_path, pixel_scale, f"_{index}")
+        if index
+        else load_exposure(leg, reference_path, pixel_scale)
+        for index in range(len(EXPOSURES))
+    ]
+    return context_from(
+        leg,
+        stages,
         datasets=datasets,
         dataset_models=[dataset_model(index) for index in range(len(EXPOSURES))],
+        reference_path=reference_path,
+    )
+
+
+def load_exposure(leg, folder: Path, pixel_scale: float, suffix: str = ""):
+    """One exposure: masked, light-profile over-sampled about the lens, with this run's inversion
+    path."""
+    al, cli = leg.al, leg.cli
+    dataset = al.Imaging.from_fits(
+        data_path=folder / f"data{suffix}.fits",
+        noise_map_path=folder / f"noise_map{suffix}.fits",
+        psf_path=folder / f"psf{suffix}.fits",
+        pixel_scales=pixel_scale,
+    )
+    dataset = dataset.apply_mask(
+        mask=al.Mask2D.circular(
+            shape_native=dataset.shape_native,
+            pixel_scales=dataset.pixel_scales,
+            radius=MASK_RADIUS,
+        )
+    )
+    dataset = dataset.apply_over_sampling(
+        over_sample_size_lp=al.util.over_sample.over_sample_size_via_radial_bins_from(
+            grid=dataset.grid,
+            sub_size_list=OVER_SAMPLE_SUB_SIZE_LIST,
+            radial_list=OVER_SAMPLE_RADIAL_LIST,
+            centre_list=[(0.0, 0.0)],
+        )
+    )
+    return _apply_inversion(dataset, cli.backend, cli.inversion)
+
+
+def context_from(leg, stages, *, datasets, dataset_models, reference_path, band_list=None):
+    al, cli = leg.al, leg.cli
+    return JointContext(
+        datasets=datasets,
+        dataset_models=dataset_models,
         positions=al.Grid2DIrregular(
             al.from_json(file_path=str(reference_path / "positions.json"))
         ),
@@ -176,6 +203,7 @@ def load(leg, stages: tuple = ()):
         meshes=mesh_models(leg.af, al, cli),
         cli=cli,
         stages={stage.key: stage for stage in stages},
+        band_list=band_list,
     )
 
 
@@ -197,34 +225,75 @@ def model_fields(leg, context) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def joint_model(af, context, *, galaxies, fields):
-    """One copy of the model per exposure: the priors are the same objects in every copy, and only
-    the fixed ``DatasetModel`` differs."""
-    return af.Collection(
+def joint_model(af, context, *, galaxies_from, fields, colour=None):
+    """One copy of a band's model per exposure: the priors are the same objects in every copy, and
+    only the fixed ``DatasetModel`` differs.
+
+    ``galaxies_from(index)`` gives the galaxies of a band from the index of its first exposure. It
+    is called once per band, so priors it creates are the band's own and priors made outside it are
+    shared by every band. ``colour`` is the regularization which links the bands' sources."""
+    bands = context.band_list or [None] * len(context.dataset_models)
+    galaxies = {band: galaxies_from(bands.index(band)) for band in dict.fromkeys(bands)}
+    model = af.Collection(
         datasets=af.Collection(
             *[
-                af.Collection(galaxies=galaxies.copy(), fields=fields, dataset_model=dataset_model)
-                for dataset_model in context.dataset_models
+                af.Collection(
+                    galaxies=galaxies[band].copy(), fields=fields, dataset_model=dataset_model
+                )
+                for band, dataset_model in zip(bands, context.dataset_models, strict=True)
             ]
         )
     )
+    if colour is not None:
+        model.cross_regularization = af.Collection(source=colour)
+    return model
+
+
+def colour_model(af, al, context):
+    """A free colour regularization with a flux scale for every band after the first, or ``None``
+    for a chain of one band."""
+    if context.band_list is None:
+        return None
+    n_bands = len(dict.fromkeys(context.band_list))
+    flux_scales = [
+        af.LogUniformPrior(lower_limit=0.01, upper_limit=100.0) for _ in range(1, n_bands)
+    ]
+    return af.Model(al.reg.ColourDifference, flux_scale_list=[1.0, *flux_scales])
+
+
+def colour_instance(context, result):
+    """``result``'s maximum-likelihood colour regularization, or ``None`` for a chain of one band."""
+    return None if context.band_list is None else result.instance.cross_regularization.source
+
+
+def adapt_images_list(al, context, result) -> list:
+    """The adapt images of every dataset: the reference's give the mesh, and the first exposure of
+    every band its regularization weights."""
+    bands = context.band_list or [None] * len(context.datasets)
+    images = []
+    for index, (band, dataset) in enumerate(zip(bands, context.datasets, strict=True)):
+        if band in bands[:index]:
+            images.append(None)
+            continue
+        images.append(
+            _adapt_images(
+                al,
+                ReferenceResult(result, index),
+                meshes=context.meshes._replace(image_mesh=None) if index else context.meshes,
+                dataset=dataset,
+                mask_radius=MASK_RADIUS,
+            )
+        )
+    return images
 
 
 def built(leg, context, key, model, *, results=None, adapt_from=None, positions_from=None):
     """``(model, AnalysisImagingJoint, search)`` of stage ``key``: the adapt images of
-    ``adapt_from``'s reference exposure, and a positions likelihood solved from
-    ``positions_from``'s result."""
+    ``adapt_from``'s result, and a positions likelihood solved from ``positions_from``'s."""
     al = leg.al
     kwargs = {}
     if adapt_from is not None:
-        adapt_images = _adapt_images(
-            al,
-            ReferenceResult(results[adapt_from]),
-            meshes=context.meshes,
-            dataset=context.datasets[0],
-            mask_radius=MASK_RADIUS,
-        )
-        kwargs["adapt_images_list"] = [adapt_images] + [None] * (len(context.datasets) - 1)
+        kwargs["adapt_images_list"] = adapt_images_list(al, context, results[adapt_from])
     if positions_from is not None:
         if leg.test_mode:
             print(
@@ -241,6 +310,7 @@ def built(leg, context, key, model, *, results=None, adapt_from=None, positions_
         kwargs["positions_likelihood_list"] = [positions]
     analysis = al.AnalysisImagingJoint(
         dataset_list=context.datasets,
+        band_list=context.band_list,
         settings=context.settings,
         use_jax=leg.use_jax,
         **kwargs,
@@ -265,66 +335,72 @@ def lens_bulge(al, context):
 
 
 def build_source_lp(leg, context, results):
-    """MGE lens light, ``Isothermal`` at the fixed centre (0, 0), shear, MGE source."""
+    """MGE lens light, ``Isothermal`` at the fixed centre (0, 0), shear, MGE source. Every band has
+    the same light profiles with intensities of its own, which the joint inversion solves for."""
     af, al = leg.af, leg.al
     mass = af.Model(al.mp.Isothermal)
     mass.centre = (0.0, 0.0)
+    galaxies = af.Collection(
+        lens=af.Model(
+            al.Galaxy,
+            redshift=REDSHIFT_LENS,
+            bulge=lens_bulge(al, context),
+            disk=None,
+            mass=mass,
+        ),
+        source=af.Model(
+            al.Galaxy,
+            redshift=REDSHIFT_SOURCE,
+            bulge=al.model_util.mge_model_from(
+                mask_radius=MASK_RADIUS, total_gaussians=20, centre_prior_is_uniform=False
+            ),
+        ),
+    )
     model = joint_model(
         af,
         context,
-        galaxies=af.Collection(
-            lens=af.Model(
-                al.Galaxy,
-                redshift=REDSHIFT_LENS,
-                bulge=lens_bulge(al, context),
-                disk=None,
-                mass=mass,
-            ),
-            source=af.Model(
-                al.Galaxy,
-                redshift=REDSHIFT_SOURCE,
-                bulge=al.model_util.mge_model_from(
-                    mask_radius=MASK_RADIUS, total_gaussians=20, centre_prior_is_uniform=False
-                ),
-            ),
-        ),
+        galaxies_from=lambda index: galaxies,
         fields=af.Model(al.MassField, redshift=REDSHIFT_LENS, shear=af.Model(al.mp.ExternalShear)),
     )
     return built(leg, context, "source_lp", model)
 
 
+def pixelized_source(leg, context, mesh):
+    """A band's source: ``mesh`` with a regularization of its own."""
+    af, al = leg.af, leg.al
+    return af.Model(
+        al.Galaxy,
+        redshift=REDSHIFT_SOURCE,
+        pixelization=af.Model(
+            al.Pixelization, mesh=mesh, regularization=context.meshes.regularization
+        ),
+    )
+
+
 def build_source_pix_1(leg, context, results):
-    """The one pixelized source on the ``source_lp[1]`` light; the mass chained with its centre
+    """The pixelized source on the ``source_lp[1]`` light; the mass chained with its centre
     freed."""
     af, al = leg.af, leg.al
     lp = ReferenceResult(results["source_lp"])
-    lens = lp.instance.galaxies.lens
+    lens = af.Model(
+        al.Galaxy,
+        redshift=lp.instance.galaxies.lens.redshift,
+        bulge=lp.instance.galaxies.lens.bulge,
+        disk=lp.instance.galaxies.lens.disk,
+        mass=al.util.chaining.mass_from(
+            mass=lp.model.galaxies.lens.mass,
+            mass_result=lp.model.galaxies.lens.mass,
+            unfix_mass_centre=True,
+        ),
+    )
     model = joint_model(
         af,
         context,
-        galaxies=af.Collection(
-            lens=af.Model(
-                al.Galaxy,
-                redshift=lens.redshift,
-                bulge=lens.bulge,
-                disk=lens.disk,
-                mass=al.util.chaining.mass_from(
-                    mass=lp.model.galaxies.lens.mass,
-                    mass_result=lp.model.galaxies.lens.mass,
-                    unfix_mass_centre=True,
-                ),
-            ),
-            source=af.Model(
-                al.Galaxy,
-                redshift=lp.instance.galaxies.source.redshift,
-                pixelization=af.Model(
-                    al.Pixelization,
-                    mesh=context.meshes.mesh_init,
-                    regularization=context.meshes.regularization,
-                ),
-            ),
+        galaxies_from=lambda index: af.Collection(
+            lens=lens, source=pixelized_source(leg, context, context.meshes.mesh_init)
         ),
         fields=lp.model.fields,
+        colour=colour_model(af, al, context),
     )
     return built(
         leg,
@@ -341,29 +417,21 @@ def build_source_pix_2(leg, context, results):
     """The final pixelized source on ``source_pix[1]``'s adapt images, the lens fixed."""
     af, al = leg.af, leg.al
     lp, pix1 = ReferenceResult(results["source_lp"]), ReferenceResult(results["source_pix_1"])
-    lens = lp.instance.galaxies.lens
+    lens = af.Model(
+        al.Galaxy,
+        redshift=lp.instance.galaxies.lens.redshift,
+        bulge=lp.instance.galaxies.lens.bulge,
+        disk=lp.instance.galaxies.lens.disk,
+        mass=pix1.instance.galaxies.lens.mass,
+    )
     model = joint_model(
         af,
         context,
-        galaxies=af.Collection(
-            lens=af.Model(
-                al.Galaxy,
-                redshift=lens.redshift,
-                bulge=lens.bulge,
-                disk=lens.disk,
-                mass=pix1.instance.galaxies.lens.mass,
-            ),
-            source=af.Model(
-                al.Galaxy,
-                redshift=lp.instance.galaxies.source.redshift,
-                pixelization=af.Model(
-                    al.Pixelization,
-                    mesh=context.meshes.mesh,
-                    regularization=context.meshes.regularization,
-                ),
-            ),
+        galaxies_from=lambda index: af.Collection(
+            lens=lens, source=pixelized_source(leg, context, context.meshes.mesh)
         ),
         fields=pix1.instance.fields,
+        colour=colour_model(af, al, context),
     )
     return built(
         leg,
@@ -377,23 +445,27 @@ def build_source_pix_2(leg, context, results):
 
 
 def build_light(leg, context, results):
-    """A fresh MGE lens light; mass and source fixed."""
+    """A fresh MGE lens light; mass, sources and colour regularization fixed."""
     af, al = leg.af, leg.al
-    pix1, pix2 = ReferenceResult(results["source_pix_1"]), ReferenceResult(results["source_pix_2"])
+    pix1 = ReferenceResult(results["source_pix_1"])
+    lens = af.Model(
+        al.Galaxy,
+        redshift=pix1.instance.galaxies.lens.redshift,
+        bulge=lens_bulge(al, context),
+        disk=None,
+        mass=pix1.instance.galaxies.lens.mass,
+    )
     model = joint_model(
         af,
         context,
-        galaxies=af.Collection(
-            lens=af.Model(
-                al.Galaxy,
-                redshift=pix1.instance.galaxies.lens.redshift,
-                bulge=lens_bulge(al, context),
-                disk=None,
-                mass=pix1.instance.galaxies.lens.mass,
+        galaxies_from=lambda index: af.Collection(
+            lens=lens,
+            source=al.util.chaining.source_custom_model_from(
+                result=ReferenceResult(results["source_pix_2"], index), source_is_model=False
             ),
-            source=al.util.chaining.source_custom_model_from(result=pix2, source_is_model=False),
         ),
         fields=pix1.instance.fields,
+        colour=colour_instance(context, results["source_pix_2"]),
     )
     return built(
         leg,
@@ -407,29 +479,38 @@ def build_light(leg, context, results):
 
 
 def build_mass_total(leg, context, results):
-    """A ``PowerLaw`` chained from ``source_pix[1]``, the light fixed from ``light[1]``, the source
-    from ``source_pix[2]``."""
+    """A ``PowerLaw`` chained from ``source_pix[1]``, the light fixed from ``light[1]``, the sources
+    and colour regularization from ``source_pix[2]``."""
     af, al = leg.af, leg.al
-    pix1, pix2 = ReferenceResult(results["source_pix_1"]), ReferenceResult(results["source_pix_2"])
-    ((lens,), _) = lens_light_galaxies(leg, ReferenceResult(results["light"]), ["lens"])
-    model = joint_model(
-        af,
-        context,
-        galaxies=af.Collection(
+    pix1 = ReferenceResult(results["source_pix_1"])
+    mass = al.util.chaining.mass_from(
+        mass=af.Model(al.mp.PowerLaw),
+        mass_result=pix1.model.galaxies.lens.mass,
+        unfix_mass_centre=True,
+    )
+
+    def galaxies_from(index):
+        light = ReferenceResult(results["light"], index)
+        ((lens,), _) = lens_light_galaxies(leg, light, ["lens"])
+        return af.Collection(
             lens=af.Model(
                 al.Galaxy,
                 redshift=pix1.instance.galaxies.lens.redshift,
                 bulge=lens.bulge,
                 disk=lens.disk,
-                mass=al.util.chaining.mass_from(
-                    mass=af.Model(al.mp.PowerLaw),
-                    mass_result=pix1.model.galaxies.lens.mass,
-                    unfix_mass_centre=True,
-                ),
+                mass=mass,
             ),
-            source=al.util.chaining.source_from(result=pix2),
-        ),
+            source=al.util.chaining.source_from(
+                result=ReferenceResult(results["source_pix_2"], index)
+            ),
+        )
+
+    model = joint_model(
+        af,
+        context,
+        galaxies_from=galaxies_from,
         fields=pix1.model.fields,
+        colour=colour_instance(context, results["source_pix_2"]),
     )
     return built(
         leg,

@@ -42,20 +42,67 @@ EXPOSURES = (
 )
 
 
-def dataset_model(index: int):
-    """The fixed transform of exposure ``index`` into the frame of exposure 0."""
+def transform_from(exposure):
+    """The fixed transform of ``exposure`` into the frame of exposure 0."""
     import autolens as al
 
-    exposure = EXPOSURES[index]
     return al.DatasetModel(
         grid_offset=exposure["grid_offset"], grid_rotation_angle=exposure["grid_rotation_angle"]
+    )
+
+
+def dataset_model(index: int):
+    """The fixed transform of exposure ``index`` into the frame of exposure 0."""
+    return transform_from(EXPOSURES[index])
+
+
+def simulate_exposure(
+    tracer, shape_native, config, exposure, seed, dataset_path, suffix="", background_sky_level=0.1
+):
+    """Simulate one exposure of ``tracer`` with the instrument settings ``config``.
+
+    The grid is moved by the exposure's fixed transform, and every exposure of these cells has the
+    imaging simulator's over-sampling and exposure time.
+    """
+    import autolens as al
+    import autolens.plot as aplt
+
+    pixel_scale = config["pixel_scale"]
+    grid = al.Grid2D.uniform(shape_native=shape_native, pixel_scales=pixel_scale)
+    grid = grid.apply_over_sampling(
+        over_sample_size=al.util.over_sample.over_sample_size_via_radial_bins_from(
+            grid=grid,
+            sub_size_list=[32, 8, 2],
+            radial_list=[0.3, 0.6],
+            centre_list=[(0.0, 0.0)],
+        )
+    )
+    simulator = al.SimulatorImaging(
+        exposure_time=300.0,
+        psf=al.Convolver.from_gaussian(
+            shape_native=config["psf_shape"],
+            sigma=config["psf_sigma"] * exposure["psf_scale"],
+            pixel_scales=pixel_scale,
+        ),
+        background_sky_level=background_sky_level,
+        add_poisson_noise_to_data=True,
+        noise_seed=seed,
+    )
+    dataset = simulator.via_tracer_from(
+        tracer=tracer, grid=transform_from(exposure).transformed_grid_from(grid=grid)
+    )
+    aplt.fits_imaging(
+        dataset=dataset,
+        data_path=dataset_path / f"data{suffix}.fits",
+        psf_path=dataset_path / f"psf{suffix}.fits",
+        noise_map_path=dataset_path / f"noise_map{suffix}.fits",
+        overwrite=True,
     )
 
 
 def simulate(instrument: str = "euclid", output_root: Path | None = None) -> Path:
     """Simulate exposures 1, 2, ... of ``instrument``. Returns their folder."""
     import autolens as al
-    import autolens.plot as aplt
 
     from _inference_cli import auto_simulate_if_missing
 
@@ -78,35 +125,14 @@ def simulate(instrument: str = "euclid", output_root: Path | None = None) -> Pat
     dataset_path.mkdir(parents=True, exist_ok=True)
 
     for index in range(1, len(EXPOSURES)):
-        grid = al.Grid2D.uniform(shape_native=shape_native, pixel_scales=pixel_scale)
-        grid = grid.apply_over_sampling(
-            over_sample_size=al.util.over_sample.over_sample_size_via_radial_bins_from(
-                grid=grid,
-                sub_size_list=[32, 8, 2],
-                radial_list=[0.3, 0.6],
-                centre_list=[(0.0, 0.0)],
-            )
-        )
-        simulator = al.SimulatorImaging(
-            exposure_time=300.0,
-            psf=al.Convolver.from_gaussian(
-                shape_native=config["psf_shape"],
-                sigma=config["psf_sigma"] * EXPOSURES[index]["psf_scale"],
-                pixel_scales=pixel_scale,
-            ),
-            background_sky_level=0.1,
-            add_poisson_noise_to_data=True,
-            noise_seed=config["seed"] + index,
-        )
-        dataset = simulator.via_tracer_from(
-            tracer=tracer, grid=dataset_model(index).transformed_grid_from(grid=grid)
-        )
-        aplt.fits_imaging(
-            dataset=dataset,
-            data_path=dataset_path / f"data_{index}.fits",
-            psf_path=dataset_path / f"psf_{index}.fits",
-            noise_map_path=dataset_path / f"noise_map_{index}.fits",
-            overwrite=True,
+        simulate_exposure(
+            tracer,
+            shape_native,
+            config,
+            EXPOSURES[index],
+            seed=config["seed"] + index,
+            dataset_path=dataset_path,
+            suffix=f"_{index}",
         )
     print(f"  wrote {len(EXPOSURES) - 1} exposures to {dataset_path}")
     return dataset_path

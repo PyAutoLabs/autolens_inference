@@ -82,22 +82,41 @@ def test_the_exposures_are_the_profiled_ones():
     ]
 
 
-def test_a_joint_model_copies_the_galaxies_and_fixes_each_transform():
-    class Collection:
-        def __init__(self, *args, **kwargs):
-            self.args, self.kwargs = args, kwargs
+class Collection:
+    def __init__(self, *args, **kwargs):
+        self.args, self.kwargs = args, kwargs
 
-    copies = []
-    galaxies = SimpleNamespace(copy=lambda: copies.append(object()) or copies[-1])
+
+class Galaxies:
+    """Galaxies whose copies know which band they were made for."""
+
+    def __init__(self, index):
+        self.index = index
+
+    def copy(self):
+        return Galaxies(self.index)
+
+
+@pytest.mark.parametrize(
+    ("band_list", "expected"), [(None, [0, 0, 0]), (["g", "r", "g"], [0, 1, 0])]
+)
+def test_a_joint_model_has_one_model_per_band_and_fixes_each_transform(band_list, expected):
+    calls = []
     fields = object()
-    context = SimpleNamespace(dataset_models=["a", "b", "c"])
+    context = SimpleNamespace(dataset_models=["a", "b", "c"], band_list=band_list)
     model = joint.joint_model(
-        SimpleNamespace(Collection=Collection), context, galaxies=galaxies, fields=fields
+        SimpleNamespace(Collection=Collection),
+        context,
+        galaxies_from=lambda index: calls.append(index) or Galaxies(index),
+        fields=fields,
     )
     per_dataset = [m.kwargs for m in model.kwargs["datasets"].args]
     assert [m["dataset_model"] for m in per_dataset] == ["a", "b", "c"]
-    assert [m["galaxies"] for m in per_dataset] == copies
+    assert [m["galaxies"].index for m in per_dataset] == expected
+    assert calls == sorted(set(expected))
+    assert len({id(m["galaxies"]) for m in per_dataset}) == 3
     assert all(m["fields"] is fields for m in per_dataset)
+    assert not hasattr(model, "cross_regularization")
 
 
 def _joint_result(reference_index):
@@ -121,13 +140,14 @@ def _joint_result(reference_index):
         ),
         instance=SimpleNamespace(datasets=[instance(0), instance(1)]),
         model=SimpleNamespace(datasets=["model 0", "model 1"]),
-        max_log_likelihood_fit=SimpleNamespace(reference_fit=fit(reference_index)),
+        max_log_likelihood_fit=SimpleNamespace(fit_list=[fit(0), fit(1)]),
     )
 
 
-@pytest.mark.parametrize("index", [0, 1])
-def test_the_reference_result_reads_the_reference_exposure(index):
-    result = joint.ReferenceResult(_joint_result(index))
+@pytest.mark.parametrize(("reference", "index"), [(0, None), (1, None), (0, 1), (1, 0)])
+def test_a_result_reads_one_exposure_the_reference_by_default(reference, index):
+    result = joint.ReferenceResult(_joint_result(reference), index)
+    index = reference if index is None else index
     assert result.model == f"model {index}" and result.mask == f"mask {index}"
     assert result.analysis.dataset.mask == result.mask
     assert result.subtracted_signal_to_noise_map_galaxy_dict == {
